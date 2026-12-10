@@ -32,6 +32,12 @@ const ICONS = {
   censorPixel: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="6" height="6" x="4" y="4"/><rect width="6" height="6" x="14" y="4"/><rect width="6" height="6" x="9" y="9"/><rect width="6" height="6" x="4" y="14"/><rect width="6" height="6" x="14" y="14"/></svg>`,
   censorSolid: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>`,
   censorAurora: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`,
+  fx_fireworks: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.6 3.6M15.5 15.5l3.6 3.6M4.9 19.1l3.6-3.6M15.5 8.5l3.6-3.6"/></svg>`,
+  fx_confetti: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l5-13 8 8-13 5z"/><path d="M14 3v3M19 5l-2 2M21 11h-3M11 5.5l1 1M18 15l1.5 1.5"/></svg>`,
+  fx_hearts: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.46 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>`,
+  fx_sparkles: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z"/><path d="M18 15v6M15 18h6"/></svg>`,
+  fx_rockets: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`,
+  ownImage: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21M16 5h6M19 2v6"/></svg>`,
   sticker: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
   undo: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
   redo: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>`,
@@ -77,10 +83,129 @@ let sidebarGroup = 'none';
 let bubbleOpacity = 80;
 
 let drawings = [];
+let gifs = []; // the user's own GIFs and pictures: [{ id, src }] (storage key `gifs`)
+let gifPick = null; // the one the sticker tool places (storage key `gifPick`)
+let seenAnimations = false; // the "New" tag on the sticker button goes once its menu was opened
 let activeTool = 'cursor'; // cursor, highlight, draw, rect, ellipse
 let activeColor = '#ef4444'; // default red
 let selectedDrawingId = null;
 let toolbarState = { x: null, y: 20, min: false, vert: false, hidden: false };
+let toolbarPicks = {}; // function last chosen in each toolbar group (storage key `toolbarPicks`)
+
+const BUBBLE = 32; // diameter of the minimized toolbar
+
+// Hidden by the user (shortcut, popup button or the toolbar's close entry): stays hidden on every
+// page until shown again (storage key `toolbarHidden`). `toolbarState.hidden` is the automatic
+// hiding on pages without notes while "Show icon on new sites" is off.
+let toolbarHidden = false;
+
+const alive = () => { try { return !!chrome.runtime?.id; } catch (_) { return false; } };
+
+function removeDeadUI() {
+  activeTool = 'cursor';
+  pageActive = false; // the page listeners of this old script stay quiet from now on
+  document.querySelector('#webnote-shadow-host')?.remove();
+}
+
+function persist(items) {
+  if (!alive()) return removeDeadUI();
+  return chrome.storage.local.set(items);
+}
+
+// Shortcut that shows or hides the toolbar, set in the popup (storage key `toolbarShortcut`,
+// null = none).
+const DEFAULT_SHORTCUT = { code: 'KeyW', alt: true, ctrl: false, shift: false, meta: false, label: 'Alt+W' };
+let toolbarShortcut = DEFAULT_SHORTCUT;
+const readShortcut = (value) => { toolbarShortcut = value === undefined ? DEFAULT_SHORTCUT : value; };
+
+try {
+  chrome.storage.local.get('toolbarShortcut').then(data => readShortcut(data.toolbarShortcut), () => { });
+} catch (_) { }
+
+window.addEventListener('keydown', (e) => {
+  const key = toolbarShortcut;
+  if (!key || !e.isTrusted || e.repeat || !pageActive || !alive()) return;
+  if (e.code !== key.code || e.altKey !== key.alt || e.ctrlKey !== key.ctrl || e.shiftKey !== key.shift || e.metaKey !== key.meta) return;
+  const bar = shadow?.querySelector('#webnote-drawbar');
+  if (!bar) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  setToolbarHidden(bar.style.display !== 'none');
+}, true);
+
+// Colour and opacity of the minimized icon, both set in the popup.
+let bubbleColor = '#6366f1';
+
+function applyBubbleStyle() {
+  const host = document.querySelector('#webnote-shadow-host');
+  if (!host) return;
+  const color = /^#[0-9a-f]{6}$/i.test(bubbleColor) ? bubbleColor : '#6366f1';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  host.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
+  host.style.setProperty('--webnote-bubble-color', color);
+  // Dark symbol on light colours, so it stays visible.
+  host.style.setProperty('--webnote-bubble-ink', 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#15171c' : '#ffffff');
+}
+
+function applyToolbarVisibility() {
+  const bar = shadow?.querySelector('#webnote-drawbar');
+  if (bar) bar.style.display = toolbarHidden || toolbarState.hidden ? 'none' : 'flex';
+}
+
+function setToolbarHidden(hidden) {
+  toolbarHidden = hidden;
+  if (!hidden && toolbarState.hidden) {
+    toolbarState.hidden = false;
+    persist({ toolbarState });
+  }
+  persist({ toolbarHidden: hidden });
+  applyToolbarVisibility();
+}
+
+// The toolbar keeps its size on screen whatever the page zoom is: it lives in a layer that is scaled
+// by 1 / zoom. Its position and size are therefore in "layer pixels" (CSS pixels at 100 % zoom).
+let pageZoom = 1;
+// Size of the toolbar layer: the window without its scrollbars, in layer pixels.
+const toolbarLayer = () => shadow?.querySelector('.db-layer');
+const viewW = () => toolbarLayer()?.clientWidth || window.innerWidth * pageZoom;
+const viewH = () => toolbarLayer()?.clientHeight || window.innerHeight * pageZoom;
+
+// The toolbar must never leave the window, whatever moved it: dragging, a position saved in a bigger
+// window, a smaller window, another orientation. Only what is shown is corrected; the saved position
+// stays, so the bar returns to it once there is room again.
+function keepBarOnScreen() {
+  const bar = shadow?.querySelector('#webnote-drawbar');
+  if (!bar || bar.style.display === 'none' || !toolbarLayer()?.clientWidth) return;
+  const min = bar.classList.contains('minimized');
+  const full = bar.querySelector('.db-full');
+  const w = min ? BUBBLE : full.offsetWidth + 10; // padding and border of the bar
+  const h = min ? BUBBLE : full.offsetHeight + 10;
+  const clamp = (value, max) => Math.max(0, Math.min(value, max));
+  const { x, y, vert } = toolbarState;
+
+  if (x !== null && y !== null) {
+    bar.style.transform = 'none';
+    bar.style.left = `${clamp(x, viewW() - w)}px`;
+    bar.style.top = `${clamp(y, viewH() - h)}px`;
+  } else if (vert ? h > viewH() : w > viewW()) {
+    // Centred by CSS, but longer than the window: show its start, where the drag handle is.
+    bar.style.transform = 'none';
+    bar.style.left = vert ? '32px' : '0px';
+    bar.style.top = vert ? '0px' : '24px';
+  } else {
+    bar.style.transform = bar.style.left = bar.style.top = '';
+  }
+}
+
+function setPageZoom(zoom) {
+  if (!zoom) return;
+  pageZoom = zoom;
+  document.querySelector('#webnote-shadow-host')?.style.setProperty('--wn-zoom', zoom);
+}
+
+try {
+  chrome.runtime.sendMessage({ action: 'GET_ZOOM' }).then(res => setPageZoom(res?.zoom)).catch(() => { });
+} catch (_) { }
 
 let undoStack = [];
 let redoStack = [];
@@ -212,7 +337,7 @@ function migrateNote(note) {
 async function init() {
   try {
     await I18n.init(); // the language must be known before any text is built
-    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'autoShowFAB', 'bubbleOpacity']);
+    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor']);
     notes = (data.notes || []).map(migrateNote);
     highlights = data.highlights || [];
     rules = data.rules || { hiddenUrls: [] };
@@ -221,6 +346,12 @@ async function init() {
     drawings = data.drawings || [];
     toolbarState = data.toolbarState || { x: null, y: 20, min: false, vert: false, hidden: false };
     bubbleOpacity = data.bubbleOpacity !== undefined ? data.bubbleOpacity : 80;
+    bubbleColor = data.bubbleColor || '#6366f1';
+    toolbarPicks = data.toolbarPicks || {};
+    gifs = data.gifs || [];
+    gifPick = data.gifPick || null;
+    seenAnimations = data.seenAnimations === true;
+    toolbarHidden = data.toolbarHidden === true;
     dataLoaded = true;
     
     // Auto-show logic
@@ -252,7 +383,7 @@ async function init() {
       }
     }
     if (stateChanged) {
-      chrome.storage.local.set({ toolbarState });
+      persist({ toolbarState });
     }
 
     injectUI();
@@ -331,6 +462,84 @@ async function loadStyles(style) {
   }
 }
 
+// Toolbar groups. A click on the button uses the function shown on it; hovering it or clicking the
+// small triangle lists the others. `once` items run without replacing the function on the button.
+const TOOL_GROUPS = {
+  notes: [
+    { id: 'new', icon: 'plus', key: 'toolbar.newNote' },
+    { id: 'list', icon: 'list', key: 'toolbar.allNotes' },
+  ],
+  draw: [
+    { id: 'draw', tool: 'draw', icon: 'pen', key: 'toolbar.draw' },
+    { id: 'rect', tool: 'rect', icon: 'rect', key: 'toolbar.rect' },
+    { id: 'ellipse', tool: 'ellipse', icon: 'circle', key: 'toolbar.circle' },
+    { id: 'line', tool: 'line', icon: 'line', key: 'toolbar.line' },
+    { id: 'arrow', tool: 'arrow', icon: 'arrow', key: 'toolbar.arrow' },
+    { id: 'blur', tool: 'censor-glass', icon: 'censorGlass', key: 'toolbar.blur' },
+    { id: 'redact', tool: 'censor-solid', icon: 'censorSolid', key: 'toolbar.redact' },
+  ],
+  sticker: [
+    ['star', '⭐'], ['thumb', '👍'], ['heart', '❤️'], ['check', '✅'],
+    ['cross', '❌'], ['warn', '⚠️'], ['idea', '💡'], ['rocket', '🚀'],
+  ].map(([id, emoji]) => ({ id, tool: `sticker-${id}`, emoji, key: `sticker.${id}`, section: 'toolbar.stickers' }))
+    .concat(
+      WNEffects.effects.map(id => ({ id: `fx-${id}`, tool: `sticker-fx-${id}`, icon: `fx_${id}`, key: `effect.${id}`, section: 'effect.title', isNew: true })),
+      WNEffects.animated.map(id => ({ id: `anim-${id}`, tool: `sticker-anim-${id}`, art: id, key: `anim.${id}`, section: 'anim.title', isNew: true })),
+      { id: 'gif', tool: 'sticker-gif', icon: 'ownImage', key: 'toolbar.ownGif', section: 'anim.title', isNew: true },
+    ),
+  eraser: [
+    { id: 'eraser', tool: 'eraser', icon: 'eraser', key: 'toolbar.eraser' },
+    { id: 'clear', icon: 'trash', key: 'toolbar.clearAll', once: true },
+  ],
+  capture: [
+    { id: 'shot', icon: 'camera', key: 'toolbar.screenshot' },
+    { id: 'full', icon: 'scrollPage', key: 'toolbar.fullPage' },
+    { id: 'crop', icon: 'scrollCrop', key: 'toolbar.scrollCrop' },
+    { id: 'video', icon: 'video', key: 'toolbar.video' },
+  ],
+  window: [
+    { id: 'min', icon: 'left', key: 'toolbar.minimize', once: true },
+    { id: 'orient', icon: 'vert', key: 'toolbar.orientation', once: true },
+    { id: 'hide', icon: 'close', key: 'toolbar.hide', once: true },
+  ],
+};
+
+// Icons of the window group follow the orientation of the toolbar.
+function itemIcon(item) {
+  const artwork = item.emoji ? WNEffects.sticker(item.emoji) : item.art ? WNEffects.art(item.art, true) : '';
+  if (artwork) return `<svg class="db-art" viewBox="-46 -46 92 92">${artwork}</svg>`;
+  if (item.id === 'min') return toolbarState.vert ? ICONS.up : ICONS.left;
+  if (item.id === 'orient') return toolbarState.vert ? ICONS.horiz : ICONS.vert;
+  return ICONS[item.icon];
+}
+
+const pickedItem = (group) => TOOL_GROUPS[group].find(i => i.id === toolbarPicks[group]) || TOOL_GROUPS[group][0];
+
+function splitButton(group) {
+  const current = pickedItem(group);
+  const newTag = '<span class="db-new" data-i18n="common.new"></span>';
+  let section = null;
+  const items = TOOL_GROUPS[group].map(item => {
+    const toolAttr = item.tool ? ` data-tool="${item.tool}"` : '';
+    const iconOnly = Boolean(item.section); // the sticker grid shows the name as a tooltip
+    const name = iconOnly ? `data-i18n-title="${item.key}" data-i18n-aria-label="${item.key}"` : '';
+    const label = iconOnly ? '' : `<span class="db-label" data-i18n="${item.key}"></span>`;
+    let heading = '';
+    if (item.section && item.section !== section) {
+      section = item.section;
+      heading = `<span class="db-section"><span data-i18n="${section}"></span>${item.isNew && !seenAnimations ? newTag : ''}</span>`;
+    }
+    return `${heading}<button class="db-tool db-item${item === current && !item.once ? ' current' : ''}" role="menuitem" data-item="${item.id}"${toolAttr} ${name}>${itemIcon(item)}${label}</button>`;
+  }).join('');
+  const mainTool = current.tool ? ` data-tool="${current.tool}"` : '';
+  return `
+    <div class="db-group-wrap" data-group="${group}">
+      <button class="db-tool db-main"${mainTool} data-i18n-aria-label="${current.key}">${itemIcon(current)}</button>
+      <button class="db-caret" aria-haspopup="menu" data-i18n-aria-label="toolbar.moreOptions"></button>${group === 'sticker' && !seenAnimations ? newTag : ''}
+      <div class="db-sub-menu ${group === 'sticker' ? 'db-grid' : 'db-menu'} hidden" role="menu">${items}</div>
+    </div>`;
+}
+
 function injectUI() {
   const parent = document.body || document.documentElement;
   if (!parent) {
@@ -359,7 +568,16 @@ function injectUI() {
   }
 
   if (host && host.style) {
-    host.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
+    host.style.setProperty('--wn-zoom', pageZoom);
+    applyBubbleStyle();
+    // A click into the UI of a script that lost its extension removes that UI.
+    for (const type of ['pointerdown', 'click', 'keydown']) {
+      host.addEventListener(type, (e) => {
+        if (alive()) return;
+        e.stopImmediatePropagation();
+        removeDeadUI();
+      }, true);
+    }
   }
 
   if (!shadow || shadow.querySelector('#webnote-drawbar')) return;
@@ -390,6 +608,17 @@ function injectUI() {
     .webnote-sidebar:not(.hidden) {
       transform: translateX(0);
     }
+    .db-layer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: calc(100% * var(--wn-zoom, 1));
+      height: calc(100% * var(--wn-zoom, 1));
+      transform: scale(calc(1 / var(--wn-zoom, 1)));
+      transform-origin: 0 0;
+      pointer-events: none;
+      z-index: 2147483647;
+    }
     .webnote-drawbar {
       position: fixed;
       z-index: 2147483647;
@@ -407,13 +636,17 @@ function injectUI() {
       transition: none !important;
     }
     .webnote-drawbar.minimized {
-      width: 52px !important;
-      height: 52px !important;
-      border-radius: 50% !important;
+      width: ${BUBBLE}px !important;
+      height: ${BUBBLE}px !important;
+      border-radius: 11px !important;
       overflow: hidden !important;
       padding: 0 !important;
-      background: #6366f1 !important;
-      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4) !important;
+      background: var(--webnote-bubble-color, #6366f1) !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25) !important;
+      opacity: var(--webnote-bubble-opacity, 0.8);
+    }
+    .webnote-drawbar.minimized:hover {
+      opacity: 1;
     }
     .webnote-drawbar.minimized .db-full {
       opacity: 0 !important;
@@ -427,11 +660,11 @@ function injectUI() {
       display: flex !important;
     }
     .webnote-drawbar:not(.minimized) {
-      background: rgba(255, 255, 255, 0.95);
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 16px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-      padding: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e5eb;
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.14);
+      padding: 4px;
     }
     .webnote-drawbar:not(.minimized) .db-min-icon {
       opacity: 0 !important;
@@ -443,27 +676,14 @@ function injectUI() {
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 40px;
-      height: 40px;
+      width: ${BUBBLE}px;
+      height: ${BUBBLE}px;
       display: none;
       align-items: center;
       justify-content: center;
-      color: white;
-      border-radius: 50%;
+      color: var(--webnote-bubble-ink, #fff);
+      border-radius: 11px;
       box-sizing: border-box;
-    }
-    .webnote-drawbar.vertical .db-tool.has-submenu::after {
-      border-top: 3px solid transparent !important;
-      border-right: none !important;
-      border-bottom: 3px solid transparent !important;
-      border-left: 3.5px solid currentColor !important;
-    }
-    .webnote-drawbar.vertical .db-tool.has-submenu.active::after {
-      border-left-color: white !important;
-    }
-    .webnote-drawbar.vertical .db-tool.has-submenu:hover::after {
-      opacity: 1 !important;
-      transform: translateY(0) translateX(0.5px) !important;
     }
   `;
   shadow.appendChild(baseStyle);
@@ -474,6 +694,7 @@ function injectUI() {
   svgOverlay.id = 'webnote-drawing-board';
   svgOverlay.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:2147483646;';
   shadow.appendChild(svgOverlay);
+  shadow.appendChild(WNEffects.defs());
 
   // Drawing Toolbar
   const drawBar = document.createElement('div');
@@ -481,87 +702,56 @@ function injectUI() {
   drawBar.className = `webnote-drawbar ${toolbarState.vert ? 'vertical' : ''} ${toolbarState.min ? 'minimized' : ''}`;
   drawBar.style.pointerEvents = 'all';
   if (toolbarState.x !== null && toolbarState.y !== null) {
-    // Ensure icon stays within visible bounds
-    const maxW = Math.max(0, window.innerWidth - 60);
-    const maxH = Math.max(0, window.innerHeight - 60);
-    const safeX = Math.max(0, Math.min(toolbarState.x, maxW));
-    const safeY = Math.max(0, Math.min(toolbarState.y, maxH));
-
     drawBar.style.left = `${toolbarState.x}px`;
     drawBar.style.top = `${toolbarState.y}px`;
     drawBar.style.transform = 'none';
   }
-  if (toolbarState.hidden) {
+  if (toolbarHidden || toolbarState.hidden) {
     drawBar.style.display = 'none';
   }
+
+  const direct = (tool, icon, key, extra = '') =>
+    `<button class="db-tool${extra}" data-tool="${tool}" data-i18n-title="${key}" data-i18n-aria-label="${key}">${ICONS[icon]}</button>`;
+  const action = (cls, icon, key) =>
+    `<button class="db-tool ${cls}" data-i18n-title="${key}" data-i18n-aria-label="${key}">${ICONS[icon]}</button>`;
 
   drawBar.innerHTML = `
     <div class="db-min-icon" data-i18n-title="toolbar.open">${ICONS.highlighter}</div>
     <div class="db-full">
       <div class="db-drag-handle" data-i18n-title="toolbar.drag">${ICONS.drag}</div>
-      <button class="db-tool db-toggle-dir" data-i18n-title="toolbar.orientation">${toolbarState.vert ? ICONS.horiz : ICONS.vert}</button>
+      ${splitButton('notes')}
       <div class="db-sep"></div>
-      <button class="db-tool db-btn-list" data-i18n-title="toolbar.allNotes">${ICONS.list}</button>
-      <button class="db-tool db-btn-new" data-i18n-title="toolbar.newNote">${ICONS.plus}</button>
-      <div class="db-sep"></div>
-      <button class="db-tool active" data-tool="cursor" data-i18n-title="toolbar.cursor">${ICONS.cursor}</button>
-      <button class="db-tool" data-tool="highlight" data-i18n-title="toolbar.highlight">${ICONS.highlighter}</button>
-      <div class="db-sep"></div>
-      <button class="db-tool" data-tool="draw" data-i18n-title="toolbar.draw">${ICONS.pen}</button>
-      <div class="db-group-wrap">
-        <button class="db-tool has-submenu" id="db-shape-menu" data-tool="rect" data-i18n-title="toolbar.shapes">${ICONS.rect}</button>
-        <div class="db-sub-menu hidden" id="db-shape-popup">
-          <button class="db-tool" data-tool="rect" data-i18n-title="toolbar.rect">${ICONS.rect}</button>
-          <button class="db-tool" data-tool="ellipse" data-i18n-title="toolbar.circle">${ICONS.circle}</button>
-          <button class="db-tool" data-tool="line" data-i18n-title="toolbar.line">${ICONS.line}</button>
-          <button class="db-tool" data-tool="arrow" data-i18n-title="toolbar.arrow">${ICONS.arrow}</button>
-          <div class="db-shape-sep"></div>
-          <button class="db-tool" data-tool="censor-glass" data-i18n-title="toolbar.blur">${ICONS.censorGlass}</button>
-          <button class="db-tool" data-tool="censor-solid" data-i18n-title="toolbar.redact">${ICONS.censorSolid}</button>
+      ${direct('cursor', 'cursor', 'toolbar.cursor', ' active')}
+      ${direct('highlight', 'highlighter', 'toolbar.highlight')}
+      ${splitButton('draw')}
+      ${splitButton('sticker')}
+      <div class="db-group-wrap" data-group="color">
+        <button class="db-tool db-main" id="db-color-menu" data-i18n-aria-label="toolbar.colors" style="color: ${activeColor};"><span class="db-swatch"></span></button>
+        <button class="db-caret" data-i18n-aria-label="toolbar.moreOptions"></button>
+        <div class="db-sub-menu db-colors hidden">
+          ${['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#1e293b'].map(c =>
+            `<div class="db-color${c === activeColor ? ' active' : ''}" data-c="${c}" style="background:${c};"></div>`).join('')}
         </div>
       </div>
       <div class="db-sep"></div>
-      <div class="db-group-wrap">
-        <button class="db-tool has-submenu" id="db-sticker-menu" data-tool="sticker-star" data-i18n-title="toolbar.stickers">${ICONS.sticker}</button>
-        <div class="db-sub-menu hidden" id="db-sticker-popup" style="padding: 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; min-width: 140px;">
-          <button class="db-tool" data-tool="sticker-star" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.star">⭐</button>
-          <button class="db-tool" data-tool="sticker-thumb" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.thumb">👍</button>
-          <button class="db-tool" data-tool="sticker-heart" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.heart">❤️</button>
-          <button class="db-tool" data-tool="sticker-check" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.check">✅</button>
-          <button class="db-tool" data-tool="sticker-cross" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.cross">❌</button>
-          <button class="db-tool" data-tool="sticker-warn" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.warn">⚠️</button>
-          <button class="db-tool" data-tool="sticker-idea" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.idea">💡</button>
-          <button class="db-tool" data-tool="sticker-rocket" style="font-size: 20px; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center;" data-i18n-title="sticker.rocket">🚀</button>
-        </div>
-      </div>
+      ${splitButton('eraser')}
+      ${action('db-btn-undo', 'undo', 'toolbar.undo')}
+      ${action('db-btn-redo', 'redo', 'toolbar.redo')}
       <div class="db-sep"></div>
-      <div class="db-group-wrap">
-        <button class="db-tool has-submenu" id="db-color-menu" data-i18n-title="toolbar.colors" style="color: #ef4444;">${ICONS.palette}</button>
-        <div class="db-sub-menu db-colors hidden" id="db-color-popup">
-          <div class="db-color active" data-c="#ef4444" style="background:#ef4444;"></div>
-          <div class="db-color" data-c="#3b82f6" style="background:#3b82f6;"></div>
-          <div class="db-color" data-c="#22c55e" style="background:#22c55e;"></div>
-          <div class="db-color" data-c="#eab308" style="background:#eab308;"></div>
-          <div class="db-color" data-c="#1e293b" style="background:#1e293b;"></div>
-        </div>
-      </div>
+      ${splitButton('capture')}
       <div class="db-sep"></div>
-      <button class="db-tool db-btn-undo" data-i18n-title="toolbar.undo">${ICONS.undo}</button>
-      <button class="db-tool db-btn-redo" data-i18n-title="toolbar.redo">${ICONS.redo}</button>
-      <div class="db-sep"></div>
-      <button class="db-tool" data-tool="eraser" data-i18n-title="toolbar.eraser">${ICONS.eraser}</button>
-      <button class="db-tool db-btn-clear" data-i18n-title="toolbar.clearAll">${ICONS.trash}</button>
-      <div class="db-sep"></div>
-      <button class="db-tool db-btn-screenshot" data-i18n-title="toolbar.screenshot">${ICONS.camera}</button>
-      <button class="db-tool db-btn-video" data-i18n-title="toolbar.video">${ICONS.video}</button>
-      <button class="db-tool db-btn-fullpage-ss" data-i18n-title="toolbar.fullPage">${ICONS.scrollPage}</button>
-      <button class="db-tool db-btn-scroll-ss" data-i18n-title="toolbar.scrollCrop">${ICONS.scrollCrop}</button>
-      <button class="db-tool db-btn-min" data-i18n-title="toolbar.minimize">${toolbarState.vert ? ICONS.up : ICONS.left}</button>
-      <button class="db-tool db-btn-close" data-i18n-title="toolbar.hide">${ICONS.close}</button>
+      ${splitButton('window')}
     </div>
   `;
   I18n.apply(drawBar);
-  shadow.appendChild(drawBar);
+  const layer = document.createElement('div');
+  layer.className = 'db-layer';
+  layer.appendChild(drawBar);
+  shadow.appendChild(layer);
+  // Runs when the window, the zoom or the bar's content changes size, and once the styles are loaded.
+  const watcher = new ResizeObserver(keepBarOnScreen);
+  watcher.observe(layer);
+  watcher.observe(drawBar.querySelector('.db-full'));
 
   // Sidebar
   const sb = document.createElement('div');
@@ -723,9 +913,30 @@ function renderNote(note) {
   bindEvents(el, note);
 }
 
+// Symbols for a note that is shrunk to its floating icon; `note.icon` unset = the document symbol.
+const NOTE_ICONS = ['pin', 'star', 'bulb', 'check', 'alert', 'question', 'heart', 'flame', 'bookmark', 'calendar', 'chat'];
+const NOTE_ICON_SVGS = {
+  star: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>`,
+  bulb: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg>`,
+  check: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+  alert: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+  question: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>`,
+  heart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.46 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>`,
+  flame: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  bookmark: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+  calendar: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  chat: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+};
+const iconSvg = (name) => NOTE_ICON_SVGS[name] || (name === 'pin' ? ICONS.pin : ICONS.note);
+const noteIcon = (note) => iconSvg(NOTE_ICONS.includes(note.icon) ? note.icon : '');
+
 function noteHTML(note) {
   const nc = NOTE_COLORS.map((c, i) =>
     `<div class="sw ns" data-c="${c.v ?? ''}" style="background:${c.bg};${i === 0 ? 'border:2px solid #d1d5db' : ''}" data-i18n-title="${c.labelKey}"></div>`
+  ).join('');
+  const current = NOTE_ICONS.includes(note.icon) ? note.icon : '';
+  const symbols = ['', ...NOTE_ICONS].map(icon =>
+    `<button type="button" class="ni${icon === current ? ' active' : ''}" data-icon="${icon}"${icon ? '' : ' data-i18n-title="note.defaultIcon"'}>${iconSvg(icon)}</button>`
   ).join('');
   const chips = note.tags.map(t =>
     `<span class="tag-chip">${escapeHtml(t)}<button class="tag-rm" data-t="${escapeHtml(t)}">×</button></span>`
@@ -737,12 +948,11 @@ function noteHTML(note) {
     <div class="nh-l">
       <span class="dh">${ICONS.drag}</span>
       <button class="icon-btn p-btn ${note.pinned ? 'pinned' : ''}">${note.pinned ? ICONS.pinned : ICONS.pin}</button>
-      <input class="t-inp" value="${escapeHtml(note.title)}" data-i18n-placeholder="note.titlePlaceholder">
     </div>
     <div class="nh-r">
       <div class="dp-wrap">
         <button class="icon-btn c-btn" data-i18n-title="note.bgColor">${ICONS.palette}</button>
-        <div class="dp nc-dp hidden">${nc}</div>
+        <div class="dp nc-dp hidden">${nc}<div class="ni-sep"></div>${symbols}</div>
       </div>
       <div class="dp-wrap">
         <button class="icon-btn scope-btn-toggle">${ICONS.monitor}</button>
@@ -758,6 +968,7 @@ function noteHTML(note) {
       <button class="icon-btn hide-btn" data-i18n-title="note.hide">${ICONS.eyeOff}</button>
       <button class="icon-btn dl-btn" data-i18n-title="common.delete">${ICONS.trash}</button>
     </div>
+    <input class="t-inp" value="${escapeHtml(note.title)}" data-i18n-placeholder="note.titlePlaceholder">
   </div>
   <div class="fmt-bar">
     <button class="fb-btn b-btn" data-i18n-title="note.bold"><b>B</b></button>
@@ -773,7 +984,7 @@ function noteHTML(note) {
     <input class="tag-inp" data-i18n-placeholder="note.tagPlaceholder" type="text">
   </div>
   <div class="rz"></div>
-  <div class="note-float-icon" data-title="${escapeHtml(note.title || tr('note.untitled'))}">${ICONS.note}</div>`;
+  <div class="note-float-icon" data-title="${escapeHtml(note.title || tr('note.untitled'))}">${noteIcon(note)}</div>`;
 }
 
 // Labels the tooltips of a note whose text depends on its state (pinned, URL scope, expanded).
@@ -796,7 +1007,11 @@ function applyStyle(el, note) {
   el.style.background = note.color || '';
   // Update float icon tooltip when title changes
   const floatIcon = el.querySelector('.note-float-icon');
-  if (floatIcon) floatIcon.setAttribute('data-title', note.title || tr('note.untitled'));
+  if (floatIcon) {
+    floatIcon.setAttribute('data-title', note.title || tr('note.untitled'));
+    floatIcon.innerHTML = noteIcon(note);
+  }
+  el.querySelectorAll('.ni').forEach(b => b.classList.toggle('active', b.dataset.icon === (note.icon || '')));
 }
 
 function positionNote(el, note) {
@@ -896,6 +1111,14 @@ function bindEvents(el, note) {
   qa('.ns').forEach(sw => sw.onclick = e => {
     e.stopPropagation();
     note.color = sw.dataset.c || null;
+    applyStyle(el, note);
+    q('.nc-dp').classList.add('hidden');
+    saveNotes();
+  });
+
+  qa('.ni').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    note.icon = btn.dataset.icon || null;
     applyStyle(el, note);
     q('.nc-dp').classList.add('hidden');
     saveNotes();
@@ -1479,7 +1702,7 @@ function renderPageNotes() {
 // Every write of page data carries a stamp, so this tab can tell its own writes from those of others.
 const WRITER = Math.random().toString(36).slice(2);
 let writes = 0;
-function store(items) { chrome.storage.local.set({ ...items, lastWrite: { by: WRITER, n: ++writes } }); }
+function store(items) { persist({ ...items, lastWrite: { by: WRITER, n: ++writes } }); }
 
 // URL rules are only written by the dashboard.
 function saveNotes() { store({ notes, sidebarSort, sidebarGroup }); }
@@ -1492,7 +1715,7 @@ function updateBadge() {
   try {
     chrome.runtime.sendMessage({ action: 'UPDATE_BADGE', count }).catch(() => { });
   } catch (e) {
-    console.warn('[WebNote] Context invalidated. Tab reload required.');
+    console.info('[WebNote] The extension was reloaded; reload this tab to use it again.');
   }
 }
 
@@ -1511,16 +1734,56 @@ function selector(el) {
 // ── Drawing Board ─────────────────────────────────────────────────────────────
 function saveDrawings() { store({ drawings }); }
 
+// A placed sticker or GIF is a nested <svg> centred on its position. The size of a fixed sticker is
+// saved as the font size of its character; the artwork has a margin, so its box is a bit larger.
+function placeMedia(el, d) {
+  const size = d.type === 'sticker' ? parseFloat(d.size || 36) * 1.25 : parseFloat(d.size || 80);
+  el.setAttribute('x', parseFloat(d.x) - size / 2);
+  el.setAttribute('y', parseFloat(d.y) - size / 2);
+  el.setAttribute('width', size);
+  el.setAttribute('height', size);
+}
+
+// The user's own GIF or picture for the sticker tool. Placed stickers refer to it by id, so each
+// file is stored only once.
+const GIF_LIMIT = 2 * 1024 * 1024;
+function chooseGif() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/gif,image/webp,image/png,image/apng,image/jpeg';
+  input.onchange = () => {
+    const file = input.files[0];
+    if (!file) return;
+    if (!/^image\/(gif|webp|png|apng|jpeg)$/.test(file.type) || file.size > GIF_LIMIT) return alert(tr('confirm.gifTooLarge'));
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const gif = { id: `${Date.now().toString(36)}`, src: reader.result };
+      const used = new Set(drawings.map(d => d.asset));
+      const next = gifs.filter(g => used.has(g.id)).concat(gif);
+      try {
+        await persist({ gifs: next, gifPick: gif.id });
+      } catch (_) {
+        return alert(tr('confirm.gifNoSpace'));
+      }
+      gifs = next;
+      gifPick = gif.id;
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
 function renderDrawings() {
   const svg = shadow.querySelector('#webnote-drawing-board');
   if (!svg) return;
   svg.innerHTML = '';
   const cur = normUrl(location.href);
   drawings.filter(d => normUrl(d.url) === cur).forEach(d => {
-    const tag = d.type === 'arrow' ? 'g' : (d.type === 'sticker' ? 'text' : (d.type === 'blur' || d.type.startsWith('censor-') ? 'foreignObject' : d.type));
-    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    const stickerArt = d.type === 'sticker' ? WNEffects.sticker(d.text) : '';
+    const tag = d.type === 'media' || stickerArt ? 'svg' : d.type === 'arrow' ? 'g' : (d.type === 'sticker' ? 'text' : (d.type === 'blur' || d.type.startsWith('censor-') ? 'foreignObject' : d.type));
+    let el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     
-    if (d.type !== 'sticker' && d.type !== 'blur' && !d.type.startsWith('censor-')) {
+    if (d.type !== 'sticker' && d.type !== 'media' && d.type !== 'blur' && !d.type.startsWith('censor-')) {
       el.setAttribute('stroke', d.color);
       el.setAttribute('stroke-width', '4');
       el.setAttribute('fill', d.type === 'path' ? 'none' : 'transparent');
@@ -1553,6 +1816,19 @@ function renderDrawings() {
       el.setAttribute('stroke-linecap', 'round');
       el.setAttribute('x1', d.x1); el.setAttribute('y1', d.y1);
       el.setAttribute('x2', d.x2); el.setAttribute('y2', d.y2);
+    } else if (tag === 'svg') {
+      el.classList.add('wn-art');
+      el.setAttribute('viewBox', '-50 -50 100 100');
+      el.setAttribute('overflow', 'visible');
+      // The invisible square makes the whole area draggable, not only the painted parts.
+      el.innerHTML = '<rect x="-50" y="-50" width="100" height="100" fill="transparent"/>' + (stickerArt || (d.name ? WNEffects.art(d.name) : ''));
+      const gif = d.asset && gifs.find(g => g.id === d.asset);
+      if (gif) {
+        const img = document.createElementNS("http://www.w3.org/2000/svg", 'image');
+        Object.entries({ x: -50, y: -50, width: 100, height: 100, href: gif.src }).forEach(([k, v]) => img.setAttribute(k, v));
+        el.appendChild(img);
+      }
+      placeMedia(el, d);
     } else if (d.type === 'sticker') {
       el.textContent = d.text;
       el.setAttribute('x', d.x); el.setAttribute('y', d.y);
@@ -1630,6 +1906,10 @@ function renderDrawings() {
             d.cx = (parseFloat(initialD.cx) + dx).toFixed(1);
             d.cy = (parseFloat(initialD.cy) + dy).toFixed(1);
             el.setAttribute('cx', d.cx); el.setAttribute('cy', d.cy);
+          } else if (el.tagName === 'svg') {
+            d.x = (parseFloat(initialD.x) + dx).toFixed(1);
+            d.y = (parseFloat(initialD.y) + dy).toFixed(1);
+            placeMedia(el, d);
           } else if (d.type === 'sticker') {
             d.x = (parseFloat(initialD.x) + dx).toFixed(1);
             d.y = (parseFloat(initialD.y) + dy).toFixed(1);
@@ -1667,11 +1947,13 @@ function renderDrawings() {
           saveDrawings();
           window.removeEventListener('mousemove', mv);
           window.removeEventListener('mouseup', up);
+          renderDrawings(); // moves the resize and end point handles along
         };
 
         if (selectedDrawingId !== d.id) {
           selectedDrawingId = d.id;
           renderDrawings();
+          el = svg.querySelector(`[data-id="${d.id}"]`); // keep dragging the element just drawn
         }
 
         window.addEventListener('mousemove', mv);
@@ -1733,7 +2015,7 @@ function renderDrawings() {
     }
 
     // Sticker Font-Size Resize Handle
-    if (activeTool === 'cursor' && d.id === selectedDrawingId && d.type === 'sticker') {
+    if (activeTool === 'cursor' && d.id === selectedDrawingId && (d.type === 'sticker' || d.type === 'media')) {
       const handle = document.createElementNS("http://www.w3.org/2000/svg", 'circle');
       handle.setAttribute('fill', '#fff');
       handle.setAttribute('stroke', '#6366f1');
@@ -1743,8 +2025,9 @@ function renderDrawings() {
       handle.style.pointerEvents = 'all';
 
       const updateHandlePos = () => {
-        handle.setAttribute('cx', parseFloat(d.x) + parseFloat(d.size || 36) / 2);
-        handle.setAttribute('cy', parseFloat(d.y) + parseFloat(d.size || 36) / 2);
+        const half = parseFloat(el.getAttribute('width') || d.size || 36) / 2;
+        handle.setAttribute('cx', parseFloat(d.x) + half);
+        handle.setAttribute('cy', parseFloat(d.y) + half);
       };
       updateHandlePos();
 
@@ -1755,8 +2038,9 @@ function renderDrawings() {
 
         const mv = (me) => {
           const dx = me.pageX - sX;
-          d.size = Math.max(16, Math.min(120, initialSize + dx * 2)).toFixed(1);
-          el.setAttribute('font-size', d.size);
+          d.size = Math.max(16, Math.min(d.type === 'media' ? 600 : 120, initialSize + dx * 2)).toFixed(1);
+          if (el.tagName === 'svg') placeMedia(el, d);
+          else el.setAttribute('font-size', d.size);
           updateHandlePos();
         };
 
@@ -1812,6 +2096,9 @@ function renderDrawings() {
       });
     }
   });
+  // The board is rebuilt on every change, which would start every animation over. Tying them to the
+  // page's clock instead of to the moment their element was built lets them run on without a jump.
+  svg.getAnimations({ subtree: true }).forEach(a => { a.startTime = 0; });
 }
 
 function setupDrawingBoard(svg, bar) {
@@ -1827,20 +2114,16 @@ function setupDrawingBoard(svg, bar) {
   svg.style.pointerEvents = 'none';
 
   // Toolbar events
-  const tools = bar.querySelectorAll('.db-tool[data-tool]');
   const setTool = (toolName) => {
     activeTool = toolName;
-    tools.forEach(b => {
-      if (b.dataset.tool === toolName) b.classList.add('active');
-      else b.classList.remove('active');
-    });
+    bar.querySelectorAll('.db-tool').forEach(b => b.classList.toggle('active', b.dataset.tool === toolName));
     const needsSurface = ['draw', 'rect', 'ellipse', 'line', 'eraser', 'arrow', 'blur'].includes(activeTool) || activeTool.startsWith('sticker-') || activeTool.startsWith('censor-');
     svg.style.pointerEvents = needsSurface ? 'all' : 'none';
     svg.style.userSelect = needsSurface ? 'none' : 'auto';
     svg.style.cursor = (activeTool === 'cursor') ? 'default' : (activeTool === 'highlight' ? 'text' : 'crosshair');
   };
 
-  tools.forEach(btn => {
+  bar.querySelectorAll('.db-tool[data-tool]:not(.db-main):not(.db-item)').forEach(btn => {
     btn.onclick = () => setTool(btn.dataset.tool);
   });
 
@@ -1884,22 +2167,22 @@ function setupDrawingBoard(svg, bar) {
     ghost.style.height = 'auto';
     ghost.classList.remove('minimized');
 
-    shadow.appendChild(ghost);
+    bar.parentNode.appendChild(ghost);
 
     window.getComputedStyle(ghost).width;
 
 
     const w = toolbarState.vert ? Math.max(ghost.offsetWidth, 42) : Math.max(ghost.offsetWidth, 300);
     const h = toolbarState.vert ? Math.max(ghost.offsetHeight, 300) : Math.max(ghost.offsetHeight, 42);
-    shadow.removeChild(ghost);
+    ghost.remove();
 
     //const w = ghost.offsetWidth;
     //const h = ghost.offsetHeight;
     //shadow.removeChild(ghost);
 
-    // 2. Prepare for expansion: Hold 52px size then remove class
-    bar.style.width = '52px';
-    bar.style.height = '52px';
+    // 2. Prepare for expansion: hold the bubble size, then remove the class
+    bar.style.width = `${BUBBLE}px`;
+    bar.style.height = `${BUBBLE}px`;
     bar.classList.remove('minimized');
 
     void bar.offsetWidth;
@@ -1907,14 +2190,14 @@ function setupDrawingBoard(svg, bar) {
     // Check bounds and choose expansion direction (left if horizontal and no space right, up if vertical and no space bottom)
     if (toolbarState.x !== null && toolbarState.y !== null) {
       if (!toolbarState.vert) {
-        if (toolbarState.x + w > window.innerWidth) {
-          const diff = w - 52;
+        if (toolbarState.x + w > viewW()) {
+          const diff = w - BUBBLE;
           toolbarState.x = Math.max(0, toolbarState.x - diff);
           bar.style.left = `${toolbarState.x}px`;
         }
       } else {
-        if (toolbarState.y + h > window.innerHeight) {
-          const diff = h - 52;
+        if (toolbarState.y + h > viewH()) {
+          const diff = h - BUBBLE;
           toolbarState.y = Math.max(0, toolbarState.y - diff);
           bar.style.top = `${toolbarState.y}px`;
         }
@@ -1933,10 +2216,11 @@ function setupDrawingBoard(svg, bar) {
     }, 600);
 
     toolbarState.min = false;
-    chrome.storage.local.set({ toolbarState });
+    persist({ toolbarState });
+    keepBarOnScreen();
   };
 
-  bar.querySelector('.db-btn-clear').onclick = () => {
+  const clearPage = () => {
     if (confirm(tr('confirm.clearPage'))) {
       saveDrawingSnapshot();
       drawings = drawings.filter(d => normUrl(d.url) !== normUrl(location.href));
@@ -1946,7 +2230,7 @@ function setupDrawingBoard(svg, bar) {
       renderDrawings();
     }
   };
-  bar.querySelector('.db-btn-min').onclick = () => {
+  const minimize = () => {
     // 1. Fix current size before minimizing
     bar.style.width = bar.offsetWidth + 'px';
     bar.style.height = bar.offsetHeight + 'px';
@@ -1955,12 +2239,13 @@ function setupDrawingBoard(svg, bar) {
     // 2. Animate to circle
     toolbarState.min = true;
     bar.classList.add('minimized');
-    bar.style.width = '52px';
-    bar.style.height = '52px';
+    bar.style.width = `${BUBBLE}px`;
+    bar.style.height = `${BUBBLE}px`;
+    keepBarOnScreen();
 
-    chrome.storage.local.set({ toolbarState });
+    persist({ toolbarState });
   };
-  bar.querySelector('.db-toggle-dir').onclick = () => {
+  const toggleOrientation = () => {
     // 1. Ghost measurement for the future layout state
     const ghost = bar.cloneNode(true);
     ghost.style.visibility = 'hidden';
@@ -1973,108 +2258,147 @@ function setupDrawingBoard(svg, bar) {
     const targetVert = !toolbarState.vert;
     ghost.classList.toggle('vertical', targetVert);
 
-    shadow.appendChild(ghost);
+    bar.parentNode.appendChild(ghost);
     window.getComputedStyle(ghost).width; // Force reflow
     
     const w = targetVert ? Math.max(ghost.offsetWidth, 42) : Math.max(ghost.offsetWidth, 300);
     const h = targetVert ? Math.max(ghost.offsetHeight, 300) : Math.max(ghost.offsetHeight, 42);
-    shadow.removeChild(ghost);
+    ghost.remove();
 
     // 2. Perform the toggle
     toolbarState.vert = targetVert;
-    bar.querySelector('.db-toggle-dir').innerHTML = toolbarState.vert ? ICONS.horiz : ICONS.vert;
     bar.classList.toggle('vertical', toolbarState.vert);
-    bar.querySelector('.db-btn-min').innerHTML = toolbarState.vert ? ICONS.up : ICONS.left;
+    TOOL_GROUPS.window.forEach(item => {
+      const el = bar.querySelector(`[data-item="${item.id}"]`);
+      el.querySelector('svg').outerHTML = itemIcon(item);
+    });
+    bar.querySelector('[data-group="window"] .db-main').innerHTML = itemIcon(pickedItem('window'));
 
     // 3. Shift position if there is not enough room at the bottom/right for the new layout
     if (toolbarState.x !== null && toolbarState.y !== null) {
       if (toolbarState.vert) {
-        if (toolbarState.y + h > window.innerHeight) {
-          toolbarState.y = Math.max(0, window.innerHeight - h);
+        if (toolbarState.y + h > viewH()) {
+          toolbarState.y = Math.max(0, viewH() - h);
           bar.style.top = `${toolbarState.y}px`;
         }
       } else {
-        if (toolbarState.x + w > window.innerWidth) {
-          toolbarState.x = Math.max(0, window.innerWidth - w);
+        if (toolbarState.x + w > viewW()) {
+          toolbarState.x = Math.max(0, viewW() - w);
           bar.style.left = `${toolbarState.x}px`;
         }
       }
     }
 
-    chrome.storage.local.set({ toolbarState });
+    persist({ toolbarState });
   };
-  bar.querySelector('.db-btn-list').onclick = () => toggleSidebar();
-  bar.querySelector('.db-btn-new').onclick = () => createNote({ x: 60, y: 120 });
   bar.querySelector('.db-btn-undo').onclick = performUndo;
   bar.querySelector('.db-btn-redo').onclick = performRedo;
-  bar.querySelector('.db-btn-screenshot').onclick = () => {
-    startScreenshotMode();
+
+  const actions = {
+    new: () => createNote({ x: 60, y: 120 }),
+    list: () => toggleSidebar(),
+    clear: clearPage,
+    shot: () => startScreenshotMode(),
+    full: () => startFullPageScreenshot(),
+    crop: () => startScrollableScreenshot(),
+    video: () => startVideoRecorder(),
+    min: minimize,
+    orient: toggleOrientation,
+    hide: () => setToolbarHidden(true),
   };
-  bar.querySelector('.db-btn-video').onclick = () => {
-    startVideoRecorder();
-  };
-  bar.querySelector('.db-btn-fullpage-ss').onclick = () => {
-    startFullPageScreenshot();
-  };
-  bar.querySelector('.db-btn-scroll-ss').onclick = () => {
-    startScrollableScreenshot();
-  };
-  bar.querySelector('.db-btn-close').onclick = () => {
-    toolbarState.hidden = true;
-    chrome.storage.local.set({ toolbarState });
-    bar.style.display = 'none';
+  const run = (item, fromMenu) => {
+    if (!item.tool) return actions[item.id]();
+    setTool(item.tool);
+    if (item.id === 'gif' && (fromMenu || !gifs.some(g => g.id === gifPick))) chooseGif();
   };
 
-  // Submenu logic
-  const shapeMenuBtn = bar.querySelector('#db-shape-menu');
-  const shapePopup = bar.querySelector('#db-shape-popup');
-  const stickerMenuBtn = bar.querySelector('#db-sticker-menu');
-  const stickerPopup = bar.querySelector('#db-sticker-popup');
-  const colorMenuBtn = bar.querySelector('#db-color-menu');
-  const colorPopup = bar.querySelector('#db-color-popup');
+  // Flyouts: open on hover (closes again on leaving) or with the triangle (stays open).
+  const groups = [...bar.querySelectorAll('.db-group-wrap')];
+  const closeMenu = (wrap) => {
+    clearTimeout(wrap.timer);
+    wrap.pinned = false;
+    wrap.querySelector('.db-sub-menu').classList.add('hidden');
+    wrap.classList.remove('open');
+  };
+  const closeMenus = (except) => groups.forEach(w => { if (w !== except) closeMenu(w); });
+  const openMenu = (wrap) => {
+    closeMenus(wrap);
+    clearTimeout(wrap.timer);
+    if (wrap.dataset.group === 'sticker' && !seenAnimations) {
+      seenAnimations = true;
+      persist({ seenAnimations });
+      wrap.querySelector(':scope > .db-new')?.remove();
+    }
+    const menu = wrap.querySelector('.db-sub-menu');
+    menu.classList.remove('hidden', 'flip');
+    menu.style.removeProperty('--wn-shift');
+    wrap.classList.add('open');
+    // Keep the flyout inside the window: other side if it does not fit, then shift along the bar.
+    let r = menu.getBoundingClientRect();
+    if (toolbarState.vert ? r.right > window.innerWidth : r.bottom > window.innerHeight) {
+      menu.classList.add('flip');
+      r = menu.getBoundingClientRect();
+    }
+    const [from, to, size] = toolbarState.vert ? [r.top, r.bottom, window.innerHeight] : [r.left, r.right, window.innerWidth];
+    const shift = from < 4 ? 4 - from : (to > size - 4 ? size - 4 - to : 0);
+    if (shift) menu.style.setProperty('--wn-shift', `${shift * pageZoom}px`);
+  };
 
-  if (shapeMenuBtn) shapeMenuBtn.onclick = (e) => {
-    e.stopPropagation();
-    colorPopup.classList.add('hidden');
-    if (stickerPopup) stickerPopup.classList.add('hidden');
-    shapePopup.classList.toggle('hidden');
-    setTool(shapeMenuBtn.dataset.tool);
-  };
-  if (stickerMenuBtn) stickerMenuBtn.onclick = (e) => {
-    e.stopPropagation();
-    colorPopup.classList.add('hidden');
-    shapePopup.classList.add('hidden');
-    stickerPopup.classList.toggle('hidden');
-    setTool(stickerMenuBtn.dataset.tool);
-  };
-  if (colorMenuBtn) colorMenuBtn.onclick = (e) => {
-    e.stopPropagation();
-    shapePopup.classList.add('hidden');
-    if (stickerPopup) stickerPopup.classList.add('hidden');
-    colorPopup.classList.toggle('hidden');
-  };
-  
-  shadow.addEventListener('click', () => {
-    if (shapePopup) shapePopup.classList.add('hidden');
-    if (stickerPopup) stickerPopup.classList.add('hidden');
-    if (colorPopup) colorPopup.classList.add('hidden');
-  });
+  groups.forEach(wrap => {
+    const group = wrap.dataset.group;
+    const main = wrap.querySelector('.db-main');
 
-  bar.querySelectorAll('#db-shape-popup .db-tool').forEach(btn => {
-    btn.addEventListener('click', () => {
-      shapeMenuBtn.innerHTML = btn.innerHTML;
-      shapeMenuBtn.dataset.tool = btn.dataset.tool;
+    wrap.addEventListener('mouseenter', () => {
+      clearTimeout(wrap.timer);
+      if (!wrap.classList.contains('open') && !bar.classList.contains('db-dragging')) {
+        wrap.timer = setTimeout(() => openMenu(wrap), 180);
+      }
+    });
+    wrap.addEventListener('mouseleave', () => {
+      clearTimeout(wrap.timer);
+      if (!wrap.pinned) wrap.timer = setTimeout(() => closeMenu(wrap), 250);
+    });
+    wrap.querySelector('.db-caret').addEventListener('click', e => {
+      e.stopPropagation();
+      if (wrap.pinned) return closeMenu(wrap);
+      openMenu(wrap);
+      wrap.pinned = true;
+    });
+    main.addEventListener('click', e => {
+      e.stopPropagation();
+      if (group === 'color') { // choosing a colour is all this button does
+        openMenu(wrap);
+        wrap.pinned = true;
+        return;
+      }
+      closeMenus();
+      run(pickedItem(group));
+    });
+    wrap.querySelector('.db-sub-menu').addEventListener('click', e => {
+      e.stopPropagation();
+      const el = e.target.closest('.db-item');
+      if (!el) return;
+      const item = TOOL_GROUPS[group].find(i => i.id === el.dataset.item);
+      closeMenu(wrap);
+      if (!item.once) {
+        toolbarPicks[group] = item.id;
+        persist({ toolbarPicks });
+        wrap.querySelectorAll('.db-item').forEach(i => i.classList.toggle('current', i === el));
+        main.innerHTML = itemIcon(item);
+        main.dataset.i18nAriaLabel = item.key;
+        if (item.tool) main.dataset.tool = item.tool;
+        else delete main.dataset.tool;
+        I18n.apply(wrap);
+        if (!item.tool) main.classList.remove('active');
+      }
+      run(item, true);
     });
   });
 
-  if (stickerPopup) {
-    bar.querySelectorAll('#db-sticker-popup .db-tool').forEach(btn => {
-      btn.addEventListener('click', () => {
-        stickerMenuBtn.innerHTML = btn.innerHTML;
-        stickerMenuBtn.dataset.tool = btn.dataset.tool;
-      });
-    });
-  }
+  // Clicks outside a flyout close it; page clicks reach the document with the host as target.
+  shadow.addEventListener('click', () => closeMenus());
+  document.addEventListener('click', e => { if (e.target.id !== 'webnote-shadow-host') closeMenus(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
 
   // Toolbar Drag Logic
   const handle = bar.querySelector('.db-drag-handle');
@@ -2085,24 +2409,30 @@ function setupDrawingBoard(svg, bar) {
     dragEl.onmousedown = e => {
       e.preventDefault();
       bar.classList.add('db-dragging'); // Disable transitions while dragging
-      bar.style.transform = 'none'; // Clear centering transform before reading offset
+      closeMenus();
       sX = e.clientX; sY = e.clientY;
-      oL = bar.offsetLeft; oT = bar.offsetTop;
+      // Where the bar is now, including a centering transform that offsetLeft/Top do not contain.
+      const r = bar.getBoundingClientRect();
+      oL = r.left * pageZoom; oT = r.top * pageZoom;
       dragEl.dataset.dragged = 'false';
       
       const mv = me => {
-        const dx = me.clientX - sX;
-        const dy = me.clientY - sY;
+        const dx = (me.clientX - sX) * pageZoom;
+        const dy = (me.clientY - sY) * pageZoom;
         if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
           dragEl.dataset.dragged = 'true';
         }
-        const nx = oL + dx, ny = oT + dy;
+        // A plain click must not move anything, or the button jumps away under the pointer.
+        if (dragEl.dataset.dragged !== 'true') return;
+        bar.style.transform = 'none';
+        const nx = Math.max(0, Math.min(oL + dx, viewW() - bar.offsetWidth));
+        const ny = Math.max(0, Math.min(oT + dy, viewH() - bar.offsetHeight));
         bar.style.left = `${nx}px`; bar.style.top = `${ny}px`;
         toolbarState.x = nx; toolbarState.y = ny;
       };
       const up = () => {
         bar.classList.remove('db-dragging'); // Re-enable transitions
-        chrome.storage.local.set({ toolbarState });
+        persist({ toolbarState });
         document.removeEventListener('mousemove', mv);
         document.removeEventListener('mouseup', up);
       };
@@ -2117,7 +2447,8 @@ function setupDrawingBoard(svg, bar) {
       bar.querySelectorAll('.db-color').forEach(s => s.classList.remove('active'));
       sw.classList.add('active');
       activeColor = sw.dataset.c;
-      if (colorMenuBtn) colorMenuBtn.style.color = activeColor;
+      bar.querySelector('#db-color-menu').style.color = activeColor;
+      closeMenu(sw.closest('.db-group-wrap'));
     };
   });
 
@@ -2156,6 +2487,32 @@ function setupDrawingBoard(svg, bar) {
         selectedDrawingId = null;
         renderDrawings();
       }
+      return;
+    }
+
+    if (activeTool.startsWith('sticker-fx-')) {
+      if (e.button === 0) WNEffects.play(activeTool.slice('sticker-fx-'.length), e.clientX, e.clientY, shadow);
+      return;
+    }
+
+    if (activeTool === 'sticker-gif' || activeTool.startsWith('sticker-anim-')) {
+      if (e.button !== 0) return;
+      const own = activeTool === 'sticker-gif';
+      if (own && !gifs.some(g => g.id === gifPick)) return chooseGif();
+      saveDrawingSnapshot();
+      const d = {
+        id: Date.now().toString(),
+        url: location.href,
+        type: 'media',
+        ...(own ? { asset: gifPick } : { name: activeTool.slice('sticker-anim-'.length) }),
+        x: e.pageX.toFixed(1),
+        y: e.pageY.toFixed(1),
+        size: own ? 160 : 80
+      };
+      drawings.push(d);
+      saveDrawings();
+      selectedDrawingId = d.id;
+      renderDrawings();
       return;
     }
 
@@ -2302,6 +2659,11 @@ function setupDrawingBoard(svg, bar) {
 
 // ── Messages ──────────────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg.action === 'ZOOM_CHANGED') {
+    setPageZoom(msg.zoom);
+    reply({ ok: true });
+    return;
+  }
   if (msg.action === 'GET_PAGE_COUNT') { // asked by the popup and for the toolbar badge
     reply(pageActive && dataLoaded ? { ok: true, count: pageNoteCount() } : { ok: false });
     return;
@@ -2319,10 +2681,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     addHighlight(msg.text);
   }
   if (msg.action === 'TOGGLE_TOOLBAR') {
-    toolbarState.hidden = !toolbarState.hidden;
-    chrome.storage.local.set({ toolbarState });
     const bar = shadow?.querySelector('#webnote-drawbar');
-    if (bar) bar.style.display = toolbarState.hidden ? 'none' : 'flex';
+    if (bar) setToolbarHidden(bar.style.display !== 'none');
   }
   if (msg.action === 'AUTO_SHOW_CHANGED') {
     const autoShow = msg.value;
@@ -2338,12 +2698,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       }
     } else {
       toolbarState.hidden = false;
+      toolbarHidden = false;
+      persist({ toolbarHidden });
       toolbarState.min = true; // Switch to icon mode when toggling ON
       if (bar) bar.classList.add('minimized');
     }
     
-    chrome.storage.local.set({ toolbarState });
-    if (bar) bar.style.display = toolbarState.hidden ? 'none' : 'flex';
+    persist({ toolbarState });
+    applyToolbarVisibility();
   }
   if (msg.action === 'BUBBLE_OPACITY_CHANGED') {
     bubbleOpacity = msg.value;
@@ -2355,9 +2717,21 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   reply({ ok: true });
 });
 
+// Hiding or showing the toolbar applies to all open tabs.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.toolbarHidden) return;
+  toolbarHidden = changes.toolbarHidden.newValue === true;
+  applyToolbarVisibility();
+});
+
 // ── SPA Watch ─────────────────────────────────────────────────────────────────
 let lastUrl = location.href;
-setInterval(() => {
+const urlWatch = setInterval(() => {
+  if (!alive()) {
+    clearInterval(urlWatch);
+    removeDeadUI();
+    return;
+  }
   if (location.href !== lastUrl) {
     lastUrl = location.href;
     if (updateActive() || !pageActive) return; // a URL rule may switch WebNote on or off here
@@ -2443,14 +2817,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.extensionEnabled) switchOn = changes.extensionEnabled.newValue !== false;
   if (changes.notes) syncNotes(changes.notes.newValue || []);
   if (changes.highlights) syncHighlights(changes.highlights.newValue || []);
-  if (changes.drawings) {
-    drawings = changes.drawings.newValue || [];
-    if (shadow && pageActive) renderDrawings();
-  }
-  if (changes.bubbleOpacity) {
-    bubbleOpacity = changes.bubbleOpacity.newValue ?? 80;
-    document.querySelector('#webnote-shadow-host')?.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
-  }
+  if (changes.gifPick) gifPick = changes.gifPick.newValue || null;
+  if (changes.gifs) gifs = changes.gifs.newValue || [];
+  if (changes.drawings) drawings = changes.drawings.newValue || [];
+  if ((changes.drawings || changes.gifs) && shadow && pageActive) renderDrawings();
+  if (changes.bubbleOpacity) bubbleOpacity = changes.bubbleOpacity.newValue ?? 80;
+  if (changes.bubbleColor) bubbleColor = changes.bubbleColor.newValue || '#6366f1';
+  if (changes.bubbleOpacity || changes.bubbleColor) applyBubbleStyle();
+  if (changes.toolbarShortcut) readShortcut(changes.toolbarShortcut.newValue);
   updateActive();
 });
 

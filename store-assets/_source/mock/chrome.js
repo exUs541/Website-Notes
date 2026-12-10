@@ -73,7 +73,7 @@
   const ensure = () => {
     if (store) return store;
     const s = typeof window.__SEED === 'function' ? window.__SEED(location.href) : (window.__SEED || {});
-    store = clone(s);
+    store = clone({ seenAnimations: true, ...s }); // no "New" tag in the pictures
     return store;
   };
   const read = (keys) => {
@@ -105,7 +105,8 @@
   window.chrome = {
     storage: { local, onChanged: { addListener: (cb) => listeners.push(cb) } },
     runtime: {
-      getManifest: () => ({ version: '2.3.0' }),
+      id: 'webnote-demo', // the content script takes a missing id for a removed extension
+      getManifest: () => ({ version: '2.3.1' }),
       getURL: (p) => '/ext/' + p,
       sendMessage: (msg, cb) => {
         window.__sent.push(msg);

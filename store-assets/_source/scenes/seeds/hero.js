@@ -22,7 +22,7 @@ window.__SEED = (href) => {
       { id: '4001', url: href, type: 'path', color: '#ef4444', data: T.loop(h2, 6, 3) },
       { id: '4002', url: href, type: 'sticker', text: '⭐', x: String(h2.x + h2.w + 34), y: String(h2.y + h2.h / 2 + 2), size: 34 },
     ],
-    toolbarState: { x: Math.round((W - 940) / 2), y: 60, min: false, vert: false, hidden: false },
+    toolbarState: { x: Math.round((W - 464) / 2), y: 60, min: false, vert: false, hidden: false },
     rules: { hiddenUrls: [] }, autoShowFAB: true, bubbleOpacity: 80,
   };
 };

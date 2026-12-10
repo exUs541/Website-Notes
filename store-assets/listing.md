@@ -34,7 +34,10 @@ TEXT HIGHLIGHTER
 Select text on a web page and highlight it in the color of your choice, or use the right-click menu. Highlights are saved automatically and restored when you come back. Remove one with the eraser.
 
 DRAW AND ANNOTATE ON ANY PAGE
-Draw freehand, add rectangles, circles, lines and arrows, and drop emoji stickers such as a star, check mark, warning or light bulb. Move and resize shapes, undo and redo, or clear the page.
+Draw freehand, add rectangles, circles, lines and arrows, and place stickers such as a star, check mark, warning or light bulb. Move and resize shapes and stickers, undo and redo, or clear the page.
+
+EFFECTS AND ANIMATED STICKERS
+Click anywhere for a burst of fireworks, confetti, hearts, sparkles or flying rockets that plays once. Place animated stickers such as a beating heart, a bouncing arrow or a pulsing marker, or add your own GIF or picture.
 
 BLUR AND REDACT
 Hide names, email addresses or other private details with a frosted-glass blur or a solid black box before you share a screenshot.
@@ -46,7 +49,7 @@ ALL YOUR NOTES IN ONE PLACE
 The sidebar lists every note on the current page: search them, sort by date, alphabetically or by hand, group them by tag or month, and jump straight to a note. The dashboard shows the notes from all your websites: search, edit, change where a note appears, open the page, and export or import everything as a JSON backup.
 
 MAKE IT YOUR OWN
-Drag the toolbar anywhere, switch between horizontal and vertical, collapse it to a small button or hide it. Choose whether the button appears on new websites, set its opacity and exclude sites you never want to annotate. Create a note from selected text with the right-click menu. The icon badge shows how many notes the current page has. WebNote is available in English and German: switch the language with the globe icon in the popup.
+Drag the toolbar anywhere, switch between horizontal and vertical, collapse it to a small button or hide it, also with your own keyboard shortcut. Related tools share one button, and the toolbar keeps its size when you zoom the page. Choose whether the button appears on new websites, set its color and opacity and exclude sites you never want to annotate. Create a note from selected text with the right-click menu. The icon badge shows how many notes the current page has. WebNote is available in English and German: switch the language with the globe icon in the popup.
 
 PERFECT FOR
 • Students and researchers who highlight articles and keep notes next to the source
@@ -56,7 +59,7 @@ PERFECT FOR
 
 HOW TO START
 1. Add WebNote to your browser.
-2. Open any web page, click the WebNote icon and choose "Add note to page". You can also right-click and choose "WebNote: Create Note".
+2. Open any web page, click the WebNote icon and press the note button ("Add a note to this page"). You can also right-click and choose "WebNote: Create Note".
 3. Use the floating toolbar to highlight, draw, take screenshots or open the notes sidebar.
 
 PRIVACY
@@ -76,7 +79,7 @@ PERMISSIONS EXPLAINED
 FREQUENTLY ASKED QUESTIONS
 
 How do I add a sticky note to a website?
-Click the WebNote icon and choose "Add note to page", click the + button on the toolbar, or right-click and choose "WebNote: Create Note".
+Click the WebNote icon and press the note button, click the + button on the toolbar, or right-click and choose "WebNote: Create Note".
 
 How do I highlight text on a web page?
 Pick the highlighter in the toolbar and select text, or select text, right-click and choose "WebNote: Highlight Text". Highlights are restored by matching the highlighted text, so they may not come back if the text on the page changes.
@@ -136,13 +139,13 @@ WebNote has one purpose: it lets users take notes directly on web pages. Users c
 **storage**
 
 ```
-The extension uses chrome.storage.local to keep the user's own data on their device so it is still there after the browser restarts: notes, highlights, drawings, the position of the toolbar, and settings (icon visibility, opacity, language, excluded websites). The data is not synced, not sent to any server and not shared. Without this permission all notes and settings would be lost on every restart.
+The extension uses chrome.storage.local to keep the user's own data on their device so it is still there after the browser restarts: notes, highlights, drawings and stickers, pictures the user adds as a sticker, the position of the toolbar, and settings (icon visibility, color, opacity, keyboard shortcut, language, excluded websites). The data is not synced, not sent to any server and not shared. Without this permission all notes and settings would be lost on every restart.
 ```
 
 **activeTab**
 
 ```
-When the user clicks "Add note to page" or "Show or hide toolbar" in the popup, the extension needs access to the tab the user is looking at, to start WebNote on that page and show the note or the toolbar. It is only used on the current tab after a click in the popup.
+When the user presses the "add note" or "show or hide toolbar" button in the popup, the extension needs access to the tab the user is looking at, to start WebNote on that page and show the note or the toolbar. It is only used on the current tab after a click in the popup.
 ```
 
 **scripting**
@@ -204,12 +207,12 @@ Why these: they are the phrases people type ("sticky notes", "web highlighter", 
 ```
 No account or login is needed. WebNote stores everything locally with chrome.storage.local and makes no network requests.
 
-How to test: open any web page, click the WebNote icon in the toolbar and choose "Add note to page" (or right-click and choose "WebNote: Create Note"). Type something in the note. Pick the highlighter in the floating toolbar and select some text, or pick the pen to draw. Click the camera icon to take a screenshot. Click the list icon to open the notes sidebar. In the popup, "Open dashboard" shows all notes with search, export and import. The globe icon in the popup switches the language between English and German.
+How to test: open any web page, click the WebNote icon in the toolbar and press the note button (or right-click and choose "WebNote: Create Note"). Type something in the note. Pick the highlighter in the floating toolbar and select some text, or pick the pen to draw. Click the camera icon to take a screenshot. Click the list icon to open the notes sidebar. In the popup, "Open dashboard" shows all notes with search, export and import. The globe icon in the popup switches the language between English and German.
 
 Single purpose: let users create sticky notes, highlight text, draw and capture screenshots directly on web pages, saved locally.
 
 Permissions
-- storage: save notes, highlights, drawings, toolbar position and settings on the device.
+- storage: save notes, highlights, drawings, stickers (including pictures the user adds), toolbar position and settings on the device.
 - activeTab and scripting: start the note and drawing interface on the page the user is on when they use the popup.
 - contextMenus: create a note or highlight selected text from the right-click menu.
 - downloads: save a screenshot or screen recording the user creates.

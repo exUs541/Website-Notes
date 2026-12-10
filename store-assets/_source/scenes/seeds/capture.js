@@ -4,13 +4,13 @@ window.__SEED = (href) => {
   return {
     notes: [], drawings: [],
     highlights: [{ id: '3301', url: href, text: 'moved from a fragile short-term store into lasting memory', color: '#eab30880' }],
-    toolbarState: { x: Math.round((W - 940) / 2), y: 60, min: false, vert: false, hidden: false },
+    toolbarState: { x: Math.round((W - 464) / 2), y: 60, min: false, vert: false, hidden: false },
     rules: { hiddenUrls: [] }, autoShowFAB: true, bubbleOpacity: 80,
   };
 };
 window.__AFTER_LOAD = async () => {
   const T = __WN, sh = document.querySelector('#webnote-shadow-host').shadowRoot, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  sh.querySelector('.db-btn-screenshot').click();
+  sh.querySelector('[data-item="shot"]').click();
   await sleep(300);
   const ov = sh.querySelector('.wn-ss-overlay');
   const a = T.text('Every evening your brain'), b = T.text('into lasting memory');

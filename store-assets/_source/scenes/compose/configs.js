@@ -24,7 +24,7 @@ window.CONFIGS = {
 
   // ── 3 markup ──────────────────────────────────────────────────────────────────
   markup: { items: [
-    ...headerItems(['Shapes & arrows', 'Stickers', 'Blur & redact']),
+    ...headerItems(['Shapes & arrows', 'Stickers & effects', 'Blur & redact']),
     { type: 'h1', at: { left: 64, top: 100, fontSize: 54, width: 1150 }, html: 'Highlight, draw and blur anything on the page' },
     { type: 'window', bleed: true, at: { left: 64, top: 180, width: 1152, height: 640 }, url: 'orbit-app.io', src: '/scenes/landing.html?seed=markup' },
   ] },

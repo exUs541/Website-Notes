@@ -202,7 +202,7 @@ async function renderSettings() {
   byId('set-autoshow').checked = s.autoShowFAB !== false;
   const opacity = s.bubbleOpacity ?? 80;
   byId('set-opacity').value = opacity;
-  byId('set-opacity-val').textContent = `${opacity}%`;
+  byId('set-opacity-val').textContent = `${byId('set-opacity').value}%`;
   byId('set-language').value = I18n.language;
 }
 
@@ -220,8 +220,8 @@ byId('set-opacity').oninput = (e) => {
 };
 
 // ── Backup, restore, delete ──────────────────────────────────────────────
-const DATA_KEYS = ['notes', 'highlights', 'drawings'];
-const DRAWING_TYPES = /^(path|rect|ellipse|line|arrow|sticker|blur|censor-[a-z]+)$/;
+const DATA_KEYS = ['notes', 'highlights', 'drawings', 'gifs'];
+const DRAWING_TYPES = /^(path|rect|ellipse|line|arrow|sticker|media|blur|censor-[a-z]+)$/;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 byId('export-btn').onclick = async () => {
@@ -233,6 +233,7 @@ byId('export-btn').onclick = async () => {
     notes: data.notes || [],
     highlights: data.highlights || [],
     drawings: data.drawings || [],
+    gifs: data.gifs || [], // the pictures of GIF stickers
     rules: data.rules || { hiddenUrls: [] },
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
@@ -269,6 +270,7 @@ function readBackup(text) {
     }));
   }
   if (parts.drawings) parts.drawings = parts.drawings.filter((d) => typeof d.type === 'string' && DRAWING_TYPES.test(d.type));
+  if (parts.gifs) parts.gifs = parts.gifs.filter((g) => typeof g.id === 'string' && /^data:image\/(gif|webp|png|apng|jpeg);base64,/.test(g.src));
   return parts;
 }
 
@@ -307,7 +309,7 @@ byId('delete-all').onclick = async () => {
   if (!DATA_KEYS.some((key) => count[key])) { alert(t('dashboard.nothingToDelete')); return; }
   if (!confirm(t('dashboard.deleteAllConfirm', count))) return;
   notes = [];
-  await store({ notes: [], highlights: [], drawings: [] });
+  await store({ notes: [], highlights: [], drawings: [], gifs: [] });
   renderNotes();
 };
 

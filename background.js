@@ -41,20 +41,25 @@ async function isEnabled() {
   return extensionEnabled !== false;
 }
 
+// Badge of a single tab. The tab can be closed by the time this runs, then there is nothing to do.
+function setTabBadge(tabId, text, color) {
+  const gone = () => {};
+  chrome.action.setBadgeText({ text, tabId }).catch(gone);
+  chrome.action.setBadgeBackgroundColor({ color, tabId }).catch(gone);
+}
+
 // Badge of one tab: OFF while the extension is off, otherwise the number of its notes.
 async function refreshTabBadge(tabId) {
   try {
     if (!(await isEnabled())) {
-      chrome.action.setBadgeText({ text: 'OFF', tabId });
-      chrome.action.setBadgeBackgroundColor({ color: '#6b7280', tabId });
+      setTabBadge(tabId, 'OFF', '#6b7280');
       return;
     }
     // The page's content script knows which notes belong to it (scope, #anchors). Without an answer the
     // badge is left alone: the script reports the number itself as soon as it runs.
     const page = await chrome.tabs.sendMessage(tabId, { action: 'GET_PAGE_COUNT' }).catch(() => null);
     if (!page?.ok) return;
-    chrome.action.setBadgeText({ text: page.count > 0 ? String(page.count) : '', tabId });
-    chrome.action.setBadgeBackgroundColor({ color: '#6366f1', tabId });
+    setTabBadge(tabId, page.count > 0 ? String(page.count) : '', '#6366f1');
   } catch (_) {}
 }
 
@@ -115,14 +120,19 @@ async function blobToDataURL(blob) {
 
 // ── Messages & Badge ────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.action === 'GET_ZOOM') { // the toolbar keeps its size whatever the page zoom is
+    if (!sender.tab?.id) return;
+    chrome.tabs.getZoom(sender.tab.id).then(zoom => sendResponse({ zoom }), () => sendResponse({ zoom: 1 }));
+    return true; // async
+  }
+
   if (msg.action === 'UPDATE_BADGE') {
     const tabId = sender.tab?.id;
     if (!tabId) return;
     const text = msg.count > 0 ? String(msg.count) : '';
     chrome.storage.local.get('extensionEnabled').then(({ extensionEnabled }) => {
       if (extensionEnabled === false) return; // switched off: the badge keeps saying OFF
-      chrome.action.setBadgeText({ text, tabId });
-      chrome.action.setBadgeBackgroundColor({ color: '#6366f1', tabId });
+      setTabBadge(tabId, text, '#6366f1');
     });
   }
 
@@ -225,6 +235,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })();
     return true; // async
   }
+});
+
+chrome.tabs.onZoomChange.addListener(({ tabId, newZoomFactor }) => {
+  chrome.tabs.sendMessage(tabId, { action: 'ZOOM_CHANGED', zoom: newZoomFactor }).catch(() => {});
 });
 
 // Update badge when switching tabs
