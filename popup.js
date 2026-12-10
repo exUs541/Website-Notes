@@ -4,7 +4,7 @@ const t = I18n.t;
 
 async function updateStats() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const data = await chrome.storage.local.get(['notes', 'autoShowFAB', 'bubbleOpacity']);
+  const data = await chrome.storage.local.get(['notes', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor']);
   const notes = data.notes || [];
   
   const totalCount = notes.length;
@@ -22,8 +22,10 @@ async function updateStats() {
 
   // Set bubble opacity state (default 80)
   const bubbleOpacity = data.bubbleOpacity !== undefined ? data.bubbleOpacity : 80;
-  document.getElementById('bubble-opacity-slider').value = bubbleOpacity;
-  document.getElementById('bubble-opacity-val').textContent = `${bubbleOpacity}%`;
+  const slider = document.getElementById('bubble-opacity-slider');
+  slider.value = bubbleOpacity; // snaps to the 5 % steps; storage changes only when it is moved
+  document.getElementById('bubble-opacity-val').textContent = `${slider.value}%`;
+  showColor(data.bubbleColor || '#6366f1');
 }
 
 function isRestrictedTab(tab) {
@@ -45,7 +47,7 @@ document.getElementById('add-note').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'content.js']
       });
     } catch (_) { }
 
@@ -75,7 +77,7 @@ document.getElementById('toggle-toolbar').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'content.js']
       });
     } catch (_) { }
 
@@ -92,6 +94,75 @@ document.getElementById('toggle-toolbar').onclick = async () => {
     console.warn("Popup action skipped:", err.message);
   }
 };
+
+// ── Icon colour ──
+function showColor(color) {
+  const swatches = [...document.querySelectorAll('#bubble-colors button')];
+  swatches.forEach((b) => b.classList.toggle('active', b.dataset.color === color));
+  const custom = document.getElementById('bubble-color-custom');
+  custom.value = color;
+  custom.classList.toggle('active', !swatches.some((b) => b.dataset.color === color));
+}
+
+function saveColor(color) {
+  showColor(color);
+  chrome.storage.local.set({ bubbleColor: color });
+}
+
+document.querySelectorAll('#bubble-colors button').forEach((b) => { b.onclick = () => saveColor(b.dataset.color); });
+document.getElementById('bubble-color-custom').oninput = (e) => saveColor(e.target.value);
+
+// ── Show/hide shortcut ──
+// The content script listens for it (see content.js), so any combination can be chosen here.
+const DEFAULT_SHORTCUT = { code: 'KeyW', alt: true, ctrl: false, shift: false, meta: false, label: 'Alt+W' };
+const shortcutBtn = document.getElementById('shortcut-btn');
+let shortcut = DEFAULT_SHORTCUT;
+let recording = false;
+
+const toggleBtn = document.getElementById('toggle-toolbar');
+
+function renderShortcut(hint) {
+  // The tooltip of the show/hide button names the shortcut that is set right now.
+  toggleBtn.title = t('popup.toggleToolbar') + (shortcut ? ` (${shortcut.label})` : '');
+  shortcutBtn.classList.toggle('recording', recording);
+  shortcutBtn.textContent = recording ? t(hint || 'popup.shortcutPress') : shortcut?.label || t('popup.shortcutNone');
+}
+
+function keyName(e) {
+  if (/^Key[A-Z]$/.test(e.code)) return /^\p{L}$/u.test(e.key) ? e.key.toUpperCase() : e.code.slice(3);
+  if (/^Digit\d$/.test(e.code)) return e.code.slice(5);
+  return e.code;
+}
+
+function stopRecording() {
+  recording = false;
+  renderShortcut();
+}
+
+shortcutBtn.onclick = () => { recording = true; renderShortcut(); };
+shortcutBtn.onblur = stopRecording;
+shortcutBtn.onkeydown = (e) => {
+  if (!recording) return;
+  e.preventDefault();
+  if (['Control', 'Alt', 'AltGraph', 'Shift', 'Meta'].includes(e.key)) return;
+  if (e.key === 'Escape') return stopRecording();
+  if (e.key === 'Backspace' || e.key === 'Delete') {
+    shortcut = null;
+  } else {
+    // A plain letter would hide the toolbar while typing.
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) return renderShortcut('popup.shortcutNeedsModifier');
+    const label = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Win', keyName(e)].filter(Boolean).join('+');
+    shortcut = { code: e.code, alt: e.altKey, ctrl: e.ctrlKey, shift: e.shiftKey, meta: e.metaKey, label };
+  }
+  chrome.storage.local.set({ toolbarShortcut: shortcut });
+  stopRecording();
+};
+
+chrome.storage.local.get('toolbarShortcut').then((data) => {
+  if (data.toolbarShortcut !== undefined) shortcut = data.toolbarShortcut;
+  renderShortcut();
+});
+I18n.onChange(() => renderShortcut());
 
 document.getElementById('open-dashboard').onclick = () => {
   chrome.runtime.openOptionsPage();

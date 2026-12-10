@@ -17,12 +17,12 @@ window.__SEED = (href) => {
       { id: id(), url: href, type: 'sticker', text: '✅', x: String(plan.x + plan.w - 30), y: String(plan.y + 28), size: 34 },
       { id: id(), url: href, type: 'sticker', text: '💡', x: String(sub.x + sub.w + 28), y: String(sub.y + 10), size: 34 },
     ],
-    toolbarState: { x: Math.round((W - 940) / 2), y: 62, min: false, vert: false, hidden: false },
+    toolbarState: { x: Math.round((W - 464) / 2), y: 62, min: false, vert: false, hidden: false },
     rules: { hiddenUrls: [] }, autoShowFAB: true, bubbleOpacity: 80,
   };
 };
 window.__AFTER_LOAD = async () => {
   const sh = document.querySelector('#webnote-shadow-host').shadowRoot, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  sh.querySelector('#db-shape-menu').click();   // show the shapes menu (incl. blur and redact)
+  sh.querySelector('[data-group="sticker"] .db-caret').click(); // show the stickers, effects and animations
   await sleep(300);
 };

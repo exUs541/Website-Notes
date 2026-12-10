@@ -17,11 +17,12 @@
 
 - **Sticky notes on any website**: drag, resize, color and tag them, pin them to the page, collapse them to a floating icon. Choose whether a note shows on this page, on the same path or on the whole site.
 - **Text highlighter**: highlight text in several colors; highlights are saved and restored automatically.
-- **Draw and annotate**: freehand pen, rectangles, circles, lines, arrows and emoji stickers, with undo and redo.
+- **Draw and annotate**: freehand pen, rectangles, circles, lines, arrows and stickers, with undo and redo.
+- **Effects and animated stickers**: fireworks, confetti, hearts, sparkles and rockets that play once where you click, animated stickers that stay, and your own GIFs or pictures.
 - **Blur and redact**: cover private details with a frosted-glass blur or a solid box before you share a screenshot.
 - **Screenshots and screen recording**: capture an area, an element, the visible screen, a full page or a scrolling area; record a tab, a window or the screen with optional audio.
 - **Sidebar and dashboard**: search, sort and group your notes, jump back to a note, export and import a JSON backup, exclude websites.
-- **Your toolbar, your way**: drag it, switch between horizontal and vertical, minimize or hide it.
+- **Your toolbar, your way**: drag it, switch between horizontal and vertical, minimize or hide it with your own keyboard shortcut, and pick the icon color and opacity. Related tools share one button, and the size stays the same when you zoom the page.
 - **English and German**: switch the language with the globe icon in the popup.
 
 | | |
@@ -37,9 +38,9 @@
 
 ## Getting started
 
-1. Open any web page, click the WebNote icon and choose **Add note to page**. You can also right-click and choose **WebNote: Create Note**.
+1. Open any web page, click the WebNote icon and press the note button. You can also right-click and choose **WebNote: Create Note**.
 2. Use the floating toolbar to highlight text, draw, take screenshots or open the notes sidebar.
-3. Click the icon and **Open dashboard** to see the notes from all your websites.
+3. Click the WebNote icon and press the dashboard button to see the notes from all your websites.
 
 WebNote does not run on internal browser pages (`chrome://`, `edge://`) or in the extension stores.
 
@@ -72,6 +73,7 @@ The extension runs straight from this folder, there is no build step.
 | Path | Purpose |
 |---|---|
 | `manifest.json` | extension manifest (Manifest V3) |
+| `effects.js` | click effects and sticker artwork |
 | `background.js` | service worker: context menus, downloads, badge |
 | `content.js`, `content.css` | everything on the page: toolbar, notes, highlights, drawing, capture |
 | `popup.html`, `popup.js`, `popup.css` | toolbar popup |

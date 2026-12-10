@@ -18,21 +18,25 @@
       </button>
       <ul id="lang-menu" class="lang-menu" role="menu" data-i18n-aria-label="popup.language" hidden></ul>
     </div>
-    <label class="switch header-switch" title="Turn WebNote on or off" data-i18n-title="popup.masterToggle">
+    <label class="power" title="Turn WebNote on or off" data-i18n-title="popup.masterToggle">
       <input type="checkbox" id="master-enabled" role="switch" aria-label="Turn WebNote on or off" data-i18n-aria-label="popup.masterToggle" checked>
-      <span class="slider"></span>
+      <span class="power-button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></svg>
+      </span>
     </label>
   </header>
   <p id="off-note" class="off-note" role="status" data-i18n="popup.offNote" hidden>WebNote is off. Pages stay exactly as they are.</p>
 
   <section class="card" data-i18n-aria-label="popup.overview" aria-label="Overview and settings">
-    <div class="stat-item">
-      <span data-i18n="popup.pageNotes">Notes on this page</span>
-      <span id="page-count" class="stat-val">–</span>
-    </div>
-    <div class="stat-item">
-      <span data-i18n="popup.allNotes">All notes</span>
-      <span id="total-count" class="stat-val">0</span>
+    <div class="stats">
+      <div class="stat-item">
+        <span data-i18n="popup.pageNotes">Notes on this page</span>
+        <span id="page-count" class="stat-val">–</span>
+      </div>
+      <div class="stat-item">
+        <span data-i18n="popup.allNotes">All notes</span>
+        <span id="total-count" class="stat-val">0</span>
+      </div>
     </div>
 
     <div class="setting-item">
@@ -43,23 +47,43 @@
       </label>
     </div>
 
-    <div class="setting-item stacked">
-      <label class="setting-row" for="bubble-opacity-slider">
-        <span class="setting-label" data-i18n="popup.iconOpacity">Icon opacity</span>
-        <span id="bubble-opacity-val" class="stat-val">80%</span>
-      </label>
-      <input type="range" id="bubble-opacity-slider" min="10" max="100" value="80">
+    <div class="setting-item">
+      <label class="setting-label" for="bubble-opacity-slider" data-i18n="popup.iconOpacity">Icon opacity</label>
+      <input type="range" id="bubble-opacity-slider" min="10" max="100" step="5" value="80">
+      <span id="bubble-opacity-val" class="stat-val">80%</span>
+    </div>
+
+    <div class="setting-item">
+      <span class="setting-label" data-i18n="popup.iconColor">Icon color</span>
+      <div class="colors" id="bubble-colors">
+        <button type="button" class="color" data-color="#6366f1" style="background:#6366f1" aria-label="#6366f1"></button>
+        <button type="button" class="color" data-color="#0ea5e9" style="background:#0ea5e9" aria-label="#0ea5e9"></button>
+        <button type="button" class="color" data-color="#22c55e" style="background:#22c55e" aria-label="#22c55e"></button>
+        <button type="button" class="color" data-color="#f59e0b" style="background:#f59e0b" aria-label="#f59e0b"></button>
+        <button type="button" class="color" data-color="#ef4444" style="background:#ef4444" aria-label="#ef4444"></button>
+        <button type="button" class="color" data-color="#1f2937" style="background:#1f2937" aria-label="#1f2937"></button>
+        <input type="color" id="bubble-color-custom" class="color color-custom" value="#6366f1" title="Custom color" data-i18n-title="popup.customColor" aria-label="Custom color" data-i18n-aria-label="popup.customColor">
+      </div>
+    </div>
+
+    <div class="setting-item">
+      <span class="setting-label" data-i18n="popup.shortcut">Show/hide shortcut</span>
+      <button type="button" id="shortcut-btn" class="shortcut" title="Click, then press the keys. Backspace removes it." data-i18n-title="popup.shortcutHelp">Alt+W</button>
     </div>
   </section>
 
   <div class="actions">
-    <button id="add-note" class="btn btn-primary" data-i18n="popup.addNote">Add note to page</button>
-    <button id="toggle-toolbar" class="btn btn-secondary" data-i18n="popup.toggleToolbar">Show or hide toolbar</button>
-    <button id="open-dashboard" class="btn btn-secondary" data-i18n="popup.openDashboard">Open dashboard</button>
+    <button type="button" id="add-note" class="btn btn-primary" title="Add a note to this page" data-i18n-title="popup.addNote" aria-label="Add a note to this page" data-i18n-aria-label="popup.addNote"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"/><path d="M15 3v6h6"/><path d="M12 11v6M9 14h6"/></svg></button>
+    <button type="button" id="toggle-toolbar" class="btn btn-secondary" aria-label="Show or hide the toolbar" data-i18n-aria-label="popup.toggleToolbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button type="button" id="open-dashboard" class="btn btn-secondary" title="Open dashboard: all notes, settings, backup" data-i18n-title="popup.openDashboard" aria-label="Open dashboard: all notes, settings, backup" data-i18n-aria-label="popup.openDashboard"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
   </div>
 
   <footer class="footer">
-    <span id="version" class="version-text">v2.3.0</span>
+    <span id="version" class="version-text">v2.3.1</span>
+    <a class="support-btn" href="https://www.patreon.com/c/exus541" target="_blank" rel="noopener noreferrer" title="Support us on Patreon">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span data-i18n="popup.supportUs">Support us</span>
+    </a>
     <a href="#" id="feedback-link" class="feedback-link" data-i18n="popup.feedback">Feedback</a>
   </footer>
   <script src="i18n.js"></script>
