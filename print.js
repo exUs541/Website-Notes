@@ -33,6 +33,7 @@
 #${ID} .wn-p-note { margin: 0 0 14px; padding: 6px 12px; border-left: 4px solid #cbd5e1; break-inside: avoid-page; }
 #${ID} .wn-p-note h4 { margin: 0 0 4px; font: 700 14px/1.3 inherit; color: #111827; }
 #${ID} .wn-p-note .wn-p-text { word-break: break-word; }
+#${ID} .wn-p-item .wn-media,
 #${ID} .wn-p-note .wn-media { break-inside: avoid; page-break-inside: avoid; }
 #${ID} .wn-p-note .wn-m-box { border-color: #d1d5db; }
 .webnote-print-ref { margin-left: 1px; color: #b45309; font: 700 10px/1 system-ui, sans-serif; vertical-align: super; }
@@ -88,6 +89,12 @@ ${Rich.figureCss(`#${ID}`)}`;
         const body = el('div', 'wn-p-body');
         body.innerHTML = Rich.renderMarkdown(item.comment.body); // escaped by the renderer
         row.append(quote, body);
+        if (item.comment.figures) {
+          const figs = el('div', 'wn-p-body');
+          figs.innerHTML = Rich.sanitizeNoteHtml(item.comment.figures);
+          Rich.hydrate(figs, { getSrc: ctx.getSrc, editable: false, onChange() {} });
+          row.append(figs);
+        }
         appendix.append(row);
       });
     }

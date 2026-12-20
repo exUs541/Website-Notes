@@ -605,7 +605,7 @@ function injectUI() {
 
   // Pictures and videos inside notes (shared with the dashboard and the print view).
   const mediaStyle = document.createElement('style');
-  mediaStyle.textContent = Rich.figureCss('.nb');
+  mediaStyle.textContent = Rich.figureCss('.nb') + Rich.figureCss('.wn-cm-card');
   shadow.appendChild(mediaStyle);
 
   const baseStyle = document.createElement('style');
@@ -1078,7 +1078,7 @@ function mediaErrorText(err) {
 // tab may just have added one and not yet saved the note that holds it.
 const MEDIA_GRACE = 10 * 60 * 1000;
 function pruneMedia() {
-  const used = Rich.referencedIds(notes.map(n => n.content));
+  const used = Rich.referencedIds([...notes.map(n => n.content), ...Comments.all().map(c => c.figures)]);
   const next = {};
   let dropped = false;
   for (const [id, rec] of Object.entries(media)) {
@@ -2961,7 +2961,10 @@ Comments.init({
   getShadow: () => shadow,
   tr,
   normUrl,
-  save: (list) => store({ comments: list }),
+  save: (list) => { store({ comments: list }); pruneMedia(); },
+  getSrc: (id) => media[id]?.src,
+  saveMedia,
+  mediaError: (err) => showWnToast(mediaErrorText(err)),
   isActive: () => pageActive && dataLoaded,
 });
 WebNotePrint.init({

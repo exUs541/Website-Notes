@@ -2100,3 +2100,19 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+.wn-cm-figs:empty {
+  display: none;
+}
+
+.wn-cm-figs {
+  margin-top: 6px;
+}
+
+.wn-cm-card .wn-media {
+  margin: 6px 0;
+}
+
+.wn-cm-body + .wn-cm-figs {
+  margin-top: 8px;
+}

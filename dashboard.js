@@ -288,7 +288,7 @@ function readBackup(text) {
   if (parts.comments) {
     parts.comments = parts.comments
       .filter((c) => (c.type === 'text' || c.type === 'element') && typeof c.url === 'string')
-      .map((c) => ({ ...c, id: String(c.id ?? crypto.randomUUID()), body: String(c.body ?? ''), text: String(c.text ?? '') }));
+      .map((c) => ({ ...c, id: String(c.id ?? crypto.randomUUID()), body: String(c.body ?? ''), text: String(c.text ?? ''), figures: sanitizeHtml(c.figures) }));
   }
   if (data.media !== undefined) {
     if (!isObject(data.media)) throw new Error('media must be an object');

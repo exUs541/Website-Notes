@@ -247,6 +247,7 @@
       'comment.code': 'Code',
       'comment.list': 'Bullet list',
       'comment.link': 'Link',
+      'comment.image': 'Add picture (or paste / drop it here)',
 
       // ── Media in notes ──────────────────────────────────────────────────────
       'media.attach': 'Add picture, GIF or video',
@@ -551,6 +552,7 @@
       'comment.code': 'Code',
       'comment.list': 'Aufzählung',
       'comment.link': 'Link',
+      'comment.image': 'Bild hinzufügen (oder hier einfügen / ablegen)',
 
       // ── Medien in Notizen ───────────────────────────────────────────────────
       'media.attach': 'Bild, GIF oder Video einfügen',

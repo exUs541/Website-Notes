@@ -5,7 +5,8 @@
 // icon (or the text) shows the comment, clicking the icon edits it. Comments are written in a small
 // Markdown dialect (see WebNoteRich.renderMarkdown).
 //
-//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, created, updated }
+//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, figures, created, updated }
+//   `figures` holds the pictures of the comment in the format of note bodies (see richtext.js).
 //
 // The text of a comment is found again by its words (with some words before and after it, to tell
 // equal phrases apart), an element by its CSS path. A comment whose anchor is gone from the page stays
@@ -25,7 +26,7 @@
   const MARKER = 22;            // diameter of the comment icon
   const MAX_REPAINTS = 6;       // tries to bring a vanished anchor back (dynamic pages)
 
-  let ctx = null;               // { getShadow, tr, normUrl, save, isActive }
+  let ctx = null;               // { getShadow, tr, normUrl, save, isActive, getSrc, saveMedia, mediaError }
   let comments = [];
   let layer = null;             // the shadow-root layer that holds icons and the card
   let card = null;
@@ -222,6 +223,7 @@
     edit: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
     trash: SVG('<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>'),
     list: SVG('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+    image: SVG('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
     link: SVG('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
   };
 
@@ -244,10 +246,10 @@
     const host = ensureLayer();
     if (!host) return;
     let m = markers.get(c.id);
-    if (m && m.isConnected) { m.classList.toggle('empty', !c.body); return; }
+    if (m && m.isConnected) { m.classList.toggle('empty', !hasContent(c)); return; }
     m = document.createElement('button');
     m.type = 'button';
-    m.className = `wn-cm-marker${c.body ? '' : ' empty'}`;
+    m.className = `wn-cm-marker${hasContent(c) ? '' : ' empty'}`;
     m.dataset.id = c.id;
     m.innerHTML = BUBBLE;
     m.setAttribute('aria-label', tr('comment.show'));
@@ -350,6 +352,17 @@
 
   // ── The card ──────────────────────────────────────────────────────────────────
   const find = (id) => comments.find((c) => c.id === id);
+  const hasContent = (c) => Boolean(c.body || c.figures);
+
+  // Pictures of a comment: shown in the card, scalable while editing.
+  const mediaCtx = (editable, onChange) => ({ getSrc: (id) => ctx.getSrc(id), editable, onChange });
+  function figureBox(html, editable) {
+    const box = document.createElement('div');
+    box.className = 'wn-cm-figs';
+    box.innerHTML = Rich.sanitizeNoteHtml(html || '');
+    Rich.hydrate(box, mediaCtx(editable, positionCard));
+    return box;
+  }
 
   function showHover(id) {
     clearTimeout(hideTimer);
@@ -410,8 +423,9 @@
     const body = document.createElement('div');
     body.className = 'wn-cm-body';
     // renderMarkdown escapes the text first: the only markup is the one of its own rules.
-    body.innerHTML = c.body ? Rich.renderMarkdown(c.body) : `<span class="wn-cm-empty">${Rich.escapeHtml(tr('comment.empty'))}</span>`;
-    card.appendChild(body);
+    body.innerHTML = c.body ? Rich.renderMarkdown(c.body) : (c.figures ? '' : `<span class="wn-cm-empty">${Rich.escapeHtml(tr('comment.empty'))}</span>`);
+    if (c.body || !c.figures) card.appendChild(body);
+    if (c.figures) card.appendChild(figureBox(c.figures, false));
 
     const foot = document.createElement('div');
     foot.className = 'wn-cm-foot';
@@ -493,8 +507,51 @@
       const end = area.selectionEnd + 2; // select the address
       area.setSelectionRange(end + 1, end + 9);
     });
+    const figs = figureBox(c.figures, true);
+
+    // Pictures: button, paste and drop. They are saved once (see saveMedia in content.js) and scale by their corner.
+    const addFiles = async (files) => {
+      for (const file of files) {
+        try {
+          const prepared = await Rich.prepareFile(file);
+          const id = Rich.newMediaId();
+          await ctx.saveMedia(id, { kind: prepared.kind, src: prepared.src });
+          const width = Math.max(120, Math.min(280, (figs.clientWidth || 300) - 8));
+          const fig = Rich.createFigure(document, { id, kind: prepared.kind, width, source: { url: location.href, title: document.title } });
+          figs.appendChild(fig);
+          Rich.hydrateFigure(fig, mediaCtx(true, positionCard));
+          positionCard();
+        } catch (err) {
+          ctx.mediaError(err);
+        }
+      }
+    };
+    const mediaFiles = (list) => [...(list || [])].filter((f) => /^(image|video)\//.test(f.type));
+    tool(ICON.image, tr('comment.image'), () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.multiple = true;
+      input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm,video/ogg';
+      input.onchange = () => addFiles(mediaFiles(input.files));
+      input.click();
+    });
+    area.addEventListener('paste', (e) => {
+      const files = mediaFiles(e.clipboardData?.files);
+      if (!files.length) return;
+      e.preventDefault();
+      addFiles(files);
+    });
+    card.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+    card.addEventListener('drop', (e) => {
+      const files = mediaFiles(e.dataTransfer?.files);
+      if (!files.length) return;
+      e.preventDefault();
+      addFiles(files);
+    });
+
     card.appendChild(bar);
     card.appendChild(area);
+    card.appendChild(figs);
 
     area.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -538,20 +595,22 @@
     const area = card.querySelector('.wn-cm-input');
     if (!c || !area) return;
     const body = area.value.trim();
-    if (!body && current.isNew) { remove(c.id); return; }
-    if (body !== (c.body || '')) {
+    const figures = Rich.serialize(card.querySelector('.wn-cm-figs'));
+    if (!body && !figures && current.isNew) { remove(c.id); return; }
+    if (body !== (c.body || '') || figures !== (c.figures || '')) {
       c.body = body;
+      c.figures = figures;
       c.updated = Date.now();
       ctx.save(comments);
     }
     current.isNew = false;
-    markers.get(c.id)?.classList.toggle('empty', !c.body);
+    markers.get(c.id)?.classList.toggle('empty', !hasContent(c));
   }
 
   function cancel() {
     if (!current) return;
     const c = find(current.id);
-    if (current.isNew && c && !c.body) remove(c.id);
+    if (current.isNew && c && !hasContent(c)) remove(c.id);
     else hideCard(true);
   }
 
