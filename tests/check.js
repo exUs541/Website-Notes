@@ -59,6 +59,8 @@ const checks = [
   ['Comment text is escaped before Markdown is applied',    fs.readFileSync('richtext.js', 'utf8').includes('inlineMarkdown(escapeHtml(')],
   ['Note bodies are sanitized on render and saved without media data', code.includes('Rich.sanitizeNoteHtml(note.content)') && code.includes('Rich.serialize(nb)')],
   ['Printing adds comments and notes before and removes them after', fs.readFileSync('print.js', 'utf8').includes("'beforeprint'") && fs.readFileSync('print.js', 'utf8').includes("'afterprint'")],
+  ['Comment mode in the toolbar opens the editor on a selection', code.includes("activeTool !== 'comment'") && code.includes("direct('comment'")],
+  ['Every toolbar function can get a shortcut (shortcuts.js)', fs.readFileSync('shortcuts.js', 'utf8').includes("id: 'shot'") && code.includes('Shortcuts.match(e, shortcutMap)') && /"drawpad\.js", "shortcuts\.js", "content\.js"/.test(mf)],
   ['unlimitedStorage Permission (pictures and videos in notes)', mf.includes('"unlimitedStorage"')],
 
   // Manifest

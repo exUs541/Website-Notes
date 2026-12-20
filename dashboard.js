@@ -233,6 +233,100 @@ byId('set-opacity').oninput = (e) => {
   store({ bubbleOpacity: Number(e.target.value) });
 };
 
+// ── Keyboard shortcuts ───────────────────────────────────────────────────
+// One row per function; the content script listens for the keys (see shortcuts.js).
+const Shortcuts = window.WebNoteShortcuts;
+let shortcutMap = Shortcuts.resolve();
+let recordingId = null;
+
+async function loadShortcuts() {
+  shortcutMap = Shortcuts.resolve(await chrome.storage.local.get(['toolbarShortcut', 'shortcuts']));
+  renderShortcuts();
+}
+
+// The show/hide shortcut lives in its own key (the popup sets it too), all others in `shortcuts`.
+async function saveShortcut(id, sc) {
+  if (id === 'toggleToolbar') {
+    await store({ toolbarShortcut: sc });
+  } else {
+    const { shortcuts } = await chrome.storage.local.get('shortcuts');
+    await store({ shortcuts: { ...(shortcuts || {}), [id]: sc } });
+  }
+  await loadShortcuts();
+}
+
+const shortcutRows = new Map(); // action id -> { btn, note }
+
+// Shows the current state in the rows that exist; the rows are only rebuilt by buildShortcuts().
+function renderShortcuts(message) {
+  if (!shortcutRows.size) buildShortcuts();
+  for (const [id, { btn, note }] of shortcutRows) {
+    const recording = recordingId === id;
+    btn.classList.toggle('recording', recording);
+    btn.textContent = recording ? t('popup.shortcutPress') : (shortcutMap[id]?.label || t('popup.shortcutNone'));
+    note.textContent = message && message.id === id ? message.text : '';
+    note.hidden = !note.textContent;
+  }
+}
+
+function buildShortcuts() {
+  const list = byId('shortcut-list');
+  list.replaceChildren();
+  shortcutRows.clear();
+  let group = null;
+  let box = null;
+  for (const action of Shortcuts.ACTIONS) {
+    if (action.group !== group) {
+      group = action.group;
+      const title = document.createElement('h4');
+      title.className = 'shortcut-group';
+      title.textContent = t(group);
+      box = document.createElement('div');
+      box.className = 'setting-group';
+      list.append(title, box);
+    }
+    const row = document.createElement('div');
+    row.className = 'setting-item';
+    const info = document.createElement('div');
+    info.className = 'setting-info';
+    const name = document.createElement('h4');
+    name.textContent = t(action.key);
+    info.appendChild(name);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'shortcut';
+    const note = document.createElement('p');
+    note.className = 'shortcut-msg';
+    note.hidden = true;
+    btn.onclick = () => { recordingId = action.id; renderShortcuts(); };
+    btn.onblur = () => { if (recordingId === action.id) { recordingId = null; renderShortcuts(); } };
+    btn.onkeydown = (e) => {
+      if (recordingId !== action.id) return;
+      e.preventDefault();
+      if (e.key === 'Escape') { recordingId = null; renderShortcuts(); return; }
+      if (e.key === 'Backspace' || e.key === 'Delete') { recordingId = null; saveShortcut(action.id, null); return; }
+      const sc = Shortcuts.fromEvent(e);
+      if (sc === 'modifier') return;
+      if (sc === 'needsModifier') { renderShortcuts({ id: action.id, text: t('popup.shortcutNeedsModifier') }); return; }
+      const other = Shortcuts.conflict(shortcutMap, action.id, sc);
+      if (other) {
+        renderShortcuts({ id: action.id, text: t('shortcut.taken', { name: t(Shortcuts.ACTIONS.find((a) => a.id === other).key) }) });
+        return;
+      }
+      recordingId = null;
+      saveShortcut(action.id, sc);
+    };
+    row.append(info, btn, note);
+    box.appendChild(row);
+    shortcutRows.set(action.id, { btn, note });
+  }
+}
+
+byId('shortcuts-reset').onclick = async () => {
+  await chrome.storage.local.remove(['toolbarShortcut', 'shortcuts']);
+  await loadShortcuts();
+};
+
 // ── Backup, restore, delete ──────────────────────────────────────────────
 const DATA_KEYS = ['notes', 'comments', 'highlights', 'drawings', 'gifs'];
 const DRAWING_TYPES = /^(path|rect|ellipse|line|arrow|sticker|media|blur|censor-[a-z]+)$/;
@@ -358,6 +452,7 @@ byId('notes-grid').addEventListener('focusout', () => setTimeout(() => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || changes.lastWrite?.newValue?.by === WRITER) return;
   if (changes.extensionEnabled || changes.autoShowFAB || changes.bubbleOpacity || changes.printAnnotations) renderSettings();
+  if (changes.toolbarShortcut || changes.shortcuts) loadShortcuts();
   if (changes.notes) notes = changes.notes.newValue || [];
   if (changes.media) media = changes.media.newValue || {};
   if (changes.rules) rules = changes.rules.newValue || { hiddenUrls: [] };
@@ -369,6 +464,8 @@ I18n.onChange(() => {
   I18n.apply(document);
   renderAll();
   renderSettings();
+  buildShortcuts();
+  renderShortcuts();
 });
 
 (async () => {
@@ -376,7 +473,7 @@ I18n.onChange(() => {
     await I18n.init();
     I18n.apply(document);
     byId('app-version').textContent = `WebNote v${chrome.runtime.getManifest().version}`;
-    await Promise.all([loadData(), renderSettings()]);
+    await Promise.all([loadData(), renderSettings(), loadShortcuts()]);
   } finally {
     document.documentElement.classList.remove('i18n-loading');
   }

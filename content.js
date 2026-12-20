@@ -60,6 +60,7 @@ const ICONS = {
   trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`,
   refresh: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>`,
   tags: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
+  comment: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>`,
   attach: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`,
   camera: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
   crop: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>`,
@@ -121,23 +122,48 @@ function persist(items) {
 
 // Shortcut that shows or hides the toolbar, set in the popup (storage key `toolbarShortcut`,
 // null = none).
-const DEFAULT_SHORTCUT = { code: 'KeyW', alt: true, ctrl: false, shift: false, meta: false, label: 'Alt+W' };
-let toolbarShortcut = DEFAULT_SHORTCUT;
-const readShortcut = (value) => { toolbarShortcut = value === undefined ? DEFAULT_SHORTCUT : value; };
+// Every function can have a shortcut of its own, set in the dashboard (see shortcuts.js). `toolbarShortcut`
+// is the one of show/hide, `shortcuts` holds the others.
+const Shortcuts = window.WebNoteShortcuts;
+let shortcutMap = Shortcuts.resolve();
+const readShortcuts = (data) => { shortcutMap = Shortcuts.resolve(data); };
+// What each shortcut does; the toolbar adds its own functions when it is built (see setupDrawingBoard).
+const shortcutActions = {
+  toggleToolbar: () => {
+    const bar = shadow?.querySelector('#webnote-drawbar');
+    if (bar) setToolbarHidden(bar.style.display !== 'none');
+  },
+  // With text selected the comment or highlight belongs to it; without, a comment goes to the element
+  // under the mouse.
+  addComment: () => {
+    const sel = window.getSelection();
+    const range = sel && sel.rangeCount && !sel.isCollapsed ? sel.getRangeAt(0).cloneRange() : null;
+    Comments.add({ range, target: lastHover });
+  },
+  addHighlight: () => {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return;
+    lastPageRange = sel.getRangeAt(0).cloneRange();
+    addHighlight(sel.toString());
+    sel.removeAllRanges();
+  },
+};
+let lastHover = null;
+document.addEventListener('mousemove', (e) => { lastHover = e.target; }, { capture: true, passive: true });
 
 try {
-  chrome.storage.local.get('toolbarShortcut').then(data => readShortcut(data.toolbarShortcut), () => { });
+  chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts, () => { });
 } catch (_) { }
 
 window.addEventListener('keydown', (e) => {
-  const key = toolbarShortcut;
-  if (!key || !e.isTrusted || e.repeat || !pageActive || !alive()) return;
-  if (e.code !== key.code || e.altKey !== key.alt || e.ctrlKey !== key.ctrl || e.shiftKey !== key.shift || e.metaKey !== key.meta) return;
-  const bar = shadow?.querySelector('#webnote-drawbar');
-  if (!bar) return;
+  if (!e.isTrusted || e.repeat || !pageActive || !alive()) return;
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) return; // plain keys are for typing
+  const id = Shortcuts.match(e, shortcutMap);
+  const run = id && shortcutActions[id];
+  if (!run) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  setToolbarHidden(bar.style.display !== 'none');
+  run();
 }, true);
 
 // Colour and opacity of the minimized icon, both set in the popup.
@@ -742,6 +768,7 @@ function injectUI() {
       <div class="db-sep"></div>
       ${direct('cursor', 'cursor', 'toolbar.cursor', ' active')}
       ${direct('highlight', 'highlighter', 'toolbar.highlight')}
+      ${direct('comment', 'comment', 'toolbar.comment')}
       ${splitButton('draw')}
       ${splitButton('sticker')}
       <div class="db-group-wrap" data-group="color">
@@ -2314,7 +2341,7 @@ function setupDrawingBoard(svg, bar) {
     const needsSurface = ['draw', 'rect', 'ellipse', 'line', 'eraser', 'arrow', 'blur'].includes(activeTool) || activeTool.startsWith('sticker-') || activeTool.startsWith('censor-');
     svg.style.pointerEvents = needsSurface ? 'all' : 'none';
     svg.style.userSelect = needsSurface ? 'none' : 'auto';
-    svg.style.cursor = (activeTool === 'cursor') ? 'default' : (activeTool === 'highlight' ? 'text' : 'crosshair');
+    svg.style.cursor = (activeTool === 'cursor') ? 'default' : (activeTool === 'highlight' || activeTool === 'comment' ? 'text' : 'crosshair');
   };
 
   bar.querySelectorAll('.db-tool[data-tool]:not(.db-main):not(.db-item)').forEach(btn => {
@@ -2500,6 +2527,15 @@ function setupDrawingBoard(svg, bar) {
     orient: toggleOrientation,
     hide: () => setToolbarHidden(true),
   };
+  // Shortcuts of the toolbar's functions. Pressing the key of the active tool again goes back to the cursor.
+  for (const a of Shortcuts.ACTIONS) {
+    if (a.tool) shortcutActions[a.id] = () => setTool(activeTool === a.tool && a.tool !== 'cursor' ? 'cursor' : a.tool);
+  }
+  Object.assign(shortcutActions, {
+    newNote: actions.new, notesList: actions.list, shot: actions.shot, full: actions.full, crop: actions.crop,
+    video: actions.video, minimize: actions.min, undo: performUndo, redo: performRedo,
+  });
+
   const run = (item, fromMenu) => {
     if (!item.tool) return actions[item.id]();
     setTool(item.tool);
@@ -2644,6 +2680,13 @@ function setupDrawingBoard(svg, bar) {
       bar.querySelector('#db-color-menu').style.color = activeColor;
       closeMenu(sw.closest('.db-group-wrap'));
     };
+  });
+
+  // Comment mode: a selected text opens the comment editor at once.
+  document.addEventListener('mouseup', (e) => {
+    if (activeTool !== 'comment' || e.composedPath().some(n => n.id === 'webnote-shadow-host')) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) Comments.add({ range: sel.getRangeAt(0).cloneRange(), target: e.target });
   });
 
   // Highlighting Mode: listen on document for selection
@@ -3045,7 +3088,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.bubbleOpacity) bubbleOpacity = changes.bubbleOpacity.newValue ?? 80;
   if (changes.bubbleColor) bubbleColor = changes.bubbleColor.newValue || '#6366f1';
   if (changes.bubbleOpacity || changes.bubbleColor) applyBubbleStyle();
-  if (changes.toolbarShortcut) readShortcut(changes.toolbarShortcut.newValue);
+  if (changes.toolbarShortcut || changes.shortcuts) chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts);
   updateActive();
 });
 
