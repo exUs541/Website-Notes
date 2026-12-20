@@ -16,6 +16,9 @@
 ## Features
 
 - **Sticky notes on any website**: drag, resize, color and tag them, pin them to the page, collapse them to a floating icon. Choose whether a note shows on this page, on the same path or on the whole site.
+- **Comments on text and elements**: select text (or right-click an element) and choose **WebNote: Add Comment**. The text gets a small comment icon; hover the icon or the text to read the comment, click the icon to edit it. Comments support Markdown (**bold**, *italic*, ++underline++, lists, links).
+- **Rich notes**: add pictures, GIFs, videos, screenshots of the page and your own drawings to a note, scale them by dragging the corner and record where they came from. Pin a note to a fixed position on the page.
+- **Print with your notes**: printing a page adds numbered marks for the comments and a section with the comments and notes (pictures and sources included) after the page. Switch it off in the dashboard settings.
 - **Text highlighter**: highlight text in several colors; highlights are saved and restored automatically.
 - **Draw and annotate**: freehand pen, rectangles, circles, lines, arrows and stickers, with undo and redo.
 - **Effects and animated stickers**: fireworks, confetti, hearts, sparkles and rockets that play once where you click, animated stickers that stay, and your own GIFs or pictures.
@@ -51,9 +54,9 @@ Notes, highlights, drawings and settings stay in `chrome.storage.local` on your 
 | Permission | Why it is needed |
 |---|---|
 | Access to all websites | show your notes, highlights and drawings on any page you visit |
-| `storage` | save your notes and settings on your device |
+| `storage`, `unlimitedStorage` | save your notes, comments and settings on your device, also the pictures and videos you add to notes |
 | `activeTab`, `scripting` | start WebNote on the current page from the popup |
-| `contextMenus` | the right-click actions |
+| `contextMenus` | the right-click actions (note, highlight, comment) |
 | `downloads` | save the screenshots and recordings you create |
 | `clipboardWrite` | copy a screenshot to the clipboard when you choose to |
 
@@ -76,6 +79,10 @@ The extension runs straight from this folder, there is no build step.
 | `effects.js` | click effects and sticker artwork |
 | `background.js` | service worker: context menus, downloads, badge |
 | `content.js`, `content.css` | everything on the page: toolbar, notes, highlights, drawing, capture |
+| `comments.js` | comments on text and elements: anchoring, icons, hover card, Markdown editor |
+| `richtext.js` | Markdown for comments, HTML sanitizer, pictures/videos inside notes (shared with the dashboard) |
+| `drawpad.js` | sketch pad for drawings in notes |
+| `print.js` | adds comments and notes to a printout |
 | `popup.html`, `popup.js`, `popup.css` | toolbar popup |
 | `dashboard.html`, `dashboard.js`, `dashboard.css` | notes dashboard |
 | `i18n.js` | English and German strings |

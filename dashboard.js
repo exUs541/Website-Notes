@@ -1,12 +1,15 @@
 const I18n = window.WebNoteI18n;
 const t = I18n.t;
 
+const Rich = window.WebNoteRich;
 let notes = [];
+let media = {}; // files of the pictures, GIFs, videos and drawings in notes (storage key `media`)
 let rules = { hiddenUrls: [] };
 
 async function loadData() {
-  const data = await chrome.storage.local.get(['notes', 'rules']);
+  const data = await chrome.storage.local.get(['notes', 'rules', 'media']);
   notes = data.notes || [];
+  media = data.media || {};
   rules = data.rules || { hiddenUrls: [] };
   renderAll();
 }
@@ -20,6 +23,11 @@ function renderAll() {
 const WRITER = Math.random().toString(36).slice(2);
 let writes = 0;
 function store(items) { return chrome.storage.local.set({ ...items, lastWrite: { by: WRITER, n: ++writes } }); }
+
+// Styles of the pictures and videos inside notes (the same ones the web pages use).
+const figureStyle = document.createElement('style');
+figureStyle.textContent = Rich.figureCss('.note-card .body');
+document.head.appendChild(figureStyle);
 
 // ── Safe rendering helpers ───────────────────────────────────────────────
 // Note URLs, rules and note bodies can come from an imported file, so none of
@@ -125,14 +133,18 @@ function renderNotes() {
       await store({ notes });
     };
 
-    // Save inline editing changes on blur
+    // Pictures and videos are shown here too; they are edited on the page, not here.
     const bodyEl = card.querySelector('.body');
-    const shownContent = bodyEl.innerHTML;
+    Rich.hydrate(bodyEl, { getSrc: (id) => media[id]?.src, editable: false, onChange() {} });
+
+    // Save inline editing changes on blur (figures go back to their reference, see richtext.js)
+    const shownContent = Rich.serialize(bodyEl);
     bodyEl.onblur = async () => {
-      if (bodyEl.innerHTML === shownContent) return; // not edited: keep what is stored
+      const edited = Rich.serialize(bodyEl);
+      if (edited === shownContent) return; // not edited: keep what is stored
       const current = notes.find(n => n.id === note.id);
       if (!current) return;
-      current.content = sanitizeHtml(bodyEl.innerHTML);
+      current.content = sanitizeHtml(edited);
       await store({ notes });
     };
 
@@ -197,9 +209,10 @@ document.getElementById('new-rule').addEventListener('keydown', (e) => { if (e.k
 const byId = (id) => document.getElementById(id);
 
 async function renderSettings() {
-  const s = await chrome.storage.local.get(['extensionEnabled', 'autoShowFAB', 'bubbleOpacity']);
+  const s = await chrome.storage.local.get(['extensionEnabled', 'autoShowFAB', 'bubbleOpacity', 'printAnnotations']);
   byId('set-enabled').checked = s.extensionEnabled !== false;
   byId('set-autoshow').checked = s.autoShowFAB !== false;
+  byId('set-print').checked = s.printAnnotations !== false;
   const opacity = s.bubbleOpacity ?? 80;
   byId('set-opacity').value = opacity;
   byId('set-opacity-val').textContent = `${byId('set-opacity').value}%`;
@@ -214,26 +227,29 @@ byId('set-language').replaceChildren(...I18n.languages.map(({ code, name }) => {
 byId('set-language').onchange = (e) => I18n.setLanguage(e.target.value);
 byId('set-enabled').onchange = (e) => store({ extensionEnabled: e.target.checked });
 byId('set-autoshow').onchange = (e) => store({ autoShowFAB: e.target.checked });
+byId('set-print').onchange = (e) => store({ printAnnotations: e.target.checked });
 byId('set-opacity').oninput = (e) => {
   byId('set-opacity-val').textContent = `${e.target.value}%`;
   store({ bubbleOpacity: Number(e.target.value) });
 };
 
 // ── Backup, restore, delete ──────────────────────────────────────────────
-const DATA_KEYS = ['notes', 'highlights', 'drawings', 'gifs'];
+const DATA_KEYS = ['notes', 'comments', 'highlights', 'drawings', 'gifs'];
 const DRAWING_TYPES = /^(path|rect|ellipse|line|arrow|sticker|media|blur|censor-[a-z]+)$/;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 byId('export-btn').onclick = async () => {
-  const data = await chrome.storage.local.get([...DATA_KEYS, 'rules']);
+  const data = await chrome.storage.local.get([...DATA_KEYS, 'media', 'rules']);
   const backup = {
     app: 'WebNote',
     version: chrome.runtime.getManifest().version,
     exportedAt: new Date().toISOString(),
     notes: data.notes || [],
+    comments: data.comments || [],
     highlights: data.highlights || [],
     drawings: data.drawings || [],
     gifs: data.gifs || [], // the pictures of GIF stickers
+    media: data.media || {}, // pictures, GIFs, videos and drawings inside notes
     rules: data.rules || { hiddenUrls: [] },
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
@@ -269,6 +285,18 @@ function readBackup(text) {
       tags: tagsOf(n),
     }));
   }
+  if (parts.comments) {
+    parts.comments = parts.comments
+      .filter((c) => (c.type === 'text' || c.type === 'element') && typeof c.url === 'string')
+      .map((c) => ({ ...c, id: String(c.id ?? crypto.randomUUID()), body: String(c.body ?? ''), text: String(c.text ?? '') }));
+  }
+  if (data.media !== undefined) {
+    if (!isObject(data.media)) throw new Error('media must be an object');
+    parts.media = {};
+    for (const [id, rec] of Object.entries(data.media)) {
+      if (isObject(rec) && /^data:(image|video)\/[a-z0-9.+-]+;base64,/i.test(rec.src)) parts.media[id] = { kind: String(rec.kind || 'image'), src: rec.src, at: Number(rec.at) || 0 };
+    }
+  }
   if (parts.drawings) parts.drawings = parts.drawings.filter((d) => typeof d.type === 'string' && DRAWING_TYPES.test(d.type));
   if (parts.gifs) parts.gifs = parts.gifs.filter((g) => typeof g.id === 'string' && /^data:image\/(gif|webp|png|apng|jpeg);base64,/.test(g.src));
   return parts;
@@ -277,6 +305,7 @@ function readBackup(text) {
 function describe(parts) {
   const lines = [];
   if (parts.notes) lines.push(t('dashboard.partNotes', { n: parts.notes.length }));
+  if (parts.comments) lines.push(t('dashboard.partComments', { n: parts.comments.length }));
   if (parts.highlights) lines.push(t('dashboard.partHighlights', { n: parts.highlights.length }));
   if (parts.drawings) lines.push(t('dashboard.partDrawings', { n: parts.drawings.length }));
   if (parts.rules) lines.push(t('dashboard.partRules', { n: parts.rules.hiddenUrls.length }));
@@ -309,7 +338,7 @@ byId('delete-all').onclick = async () => {
   if (!DATA_KEYS.some((key) => count[key])) { alert(t('dashboard.nothingToDelete')); return; }
   if (!confirm(t('dashboard.deleteAllConfirm', count))) return;
   notes = [];
-  await store({ notes: [], highlights: [], drawings: [], gifs: [] });
+  await store({ notes: [], comments: [], highlights: [], drawings: [], gifs: [], media: {} });
   renderNotes();
 };
 
@@ -328,8 +357,9 @@ byId('notes-grid').addEventListener('focusout', () => setTimeout(() => {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || changes.lastWrite?.newValue?.by === WRITER) return;
-  if (changes.extensionEnabled || changes.autoShowFAB || changes.bubbleOpacity) renderSettings();
+  if (changes.extensionEnabled || changes.autoShowFAB || changes.bubbleOpacity || changes.printAnnotations) renderSettings();
   if (changes.notes) notes = changes.notes.newValue || [];
+  if (changes.media) media = changes.media.newValue || {};
   if (changes.rules) rules = changes.rules.newValue || { hiddenUrls: [] };
   if (changes.notes || changes.rules) refresh();
 });

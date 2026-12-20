@@ -80,6 +80,16 @@
           </div>
           <div class="setting-item">
             <div class="setting-info">
+              <h4 data-i18n="dashboard.printAnnotations">Print notes and comments</h4>
+              <p data-i18n="dashboard.printAnnotationsDesc">When you print a page, add its comments and notes (with pictures and sources) after the page.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="set-print" role="switch" data-i18n-aria-label="dashboard.printAnnotations" aria-label="Print notes and comments">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
               <h4><label for="set-opacity" data-i18n="popup.iconOpacity">Icon opacity</label></h4>
               <p data-i18n="dashboard.iconOpacityDesc">How strongly the WebNote icon covers the page.</p>
             </div>
@@ -153,6 +163,7 @@
     </main>
   </div>
   <script src="i18n.js"></script>
+  <script src="richtext.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

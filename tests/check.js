@@ -53,6 +53,14 @@ const checks = [
   ['Context menu: highlight text entry present',                    bg.includes('add-highlight')],
   ['Context menu: create note entry present',                   bg.includes('add-note')],
 
+  // Comments, rich notes, printing
+  ['Comment context menu entry present',                    bg.includes('add-comment') && code.includes("msg.action === 'ADD_COMMENT'")],
+  ['Comments, print and media scripts load before content.js', /"richtext\.js", "comments\.js", "print\.js", "drawpad\.js", "content\.js"/.test(mf)],
+  ['Comment text is escaped before Markdown is applied',    fs.readFileSync('richtext.js', 'utf8').includes('inlineMarkdown(escapeHtml(')],
+  ['Note bodies are sanitized on render and saved without media data', code.includes('Rich.sanitizeNoteHtml(note.content)') && code.includes('Rich.serialize(nb)')],
+  ['Printing adds comments and notes before and removes them after', fs.readFileSync('print.js', 'utf8').includes("'beforeprint'") && fs.readFileSync('print.js', 'utf8').includes("'afterprint'")],
+  ['unlimitedStorage Permission (pictures and videos in notes)', mf.includes('"unlimitedStorage"')],
+
   // Manifest
   ['Popup version placeholder matches the manifest',        fs.readFileSync('popup.html', 'utf8').includes(`>v${JSON.parse(mf).version}<`)],
   ['contextMenus Permission',                                   mf.includes('"contextMenus"')],

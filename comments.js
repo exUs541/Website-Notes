@@ -1,0 +1,735 @@
+// comments.js - WebNote comments on text and elements
+//
+// A comment is attached to a text the user selected or, without a selection, to the HTML element
+// under the right-click. The text gets a dotted underline and a small comment icon; hovering the
+// icon (or the text) shows the comment, clicking the icon edits it. Comments are written in a small
+// Markdown dialect (see WebNoteRich.renderMarkdown).
+//
+//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, created, updated }
+//
+// The text of a comment is found again by its words (with some words before and after it, to tell
+// equal phrases apart), an element by its CSS path. A comment whose anchor is gone from the page stays
+// stored and comes back as soon as the anchor does.
+//
+// The anchor text is wrapped in <span class="webnote-cm"> on the page itself (so that it scrolls,
+// reflows and prints with the text); icon and comment card live in the extension's shadow root.
+(function (root) {
+  'use strict';
+  if (root.WebNoteComments) return;
+
+  const Rich = root.WebNoteRich;
+  const CONTEXT_CHARS = 32;     // words saved before and after the anchor text
+  const MAX_ANCHOR = 4000;      // longer selections are cut off
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'OPTION', 'TEMPLATE']);
+  const OWN_IDS = new Set(['webnote-shadow-host', 'webnote-print-appendix']);
+  const MARKER = 22;            // diameter of the comment icon
+  const MAX_REPAINTS = 6;       // tries to bring a vanished anchor back (dynamic pages)
+
+  let ctx = null;               // { getShadow, tr, normUrl, save, isActive }
+  let comments = [];
+  let layer = null;             // the shadow-root layer that holds icons and the card
+  let card = null;
+  let current = null;           // { id, mode: 'view' | 'edit', isNew }
+  let hideTimer = 0;
+  let frame = 0;
+  let observer = null;
+  let repaints = new Map();     // id -> number of repaint tries
+  const spans = new Map();      // id -> [span, ...] (text comments)
+  const markers = new Map();    // id -> button
+
+  const tr = (key, params) => ctx.tr(key, params);
+  const here = () => ctx.normUrl(location.href);
+  const pageComments = () => comments.filter((c) => ctx.normUrl(c.url) === here());
+
+  // ── Page styles ───────────────────────────────────────────────────────────────
+  const PAGE_CSS = `
+.webnote-hl, .webnote-cm { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.webnote-cm:hover { background-color: rgba(250, 204, 21, 0.42) !important; }
+@media print {
+  #webnote-shadow-host { display: none !important; }
+  .webnote-cm { cursor: auto !important; }
+}`;
+
+  let styled = false;
+  function installPageStyles() {
+    if (styled) return;
+    styled = true;
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(PAGE_CSS);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    } catch (_) { /* the inline styles of the spans are enough */ }
+  }
+
+  // ── Finding and wrapping text ─────────────────────────────────────────────────
+  // All visible text of the page as one string, plus where each text node sits in it.
+  function collectText() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (n.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        return SKIP_TAGS.has(n.tagName) || OWN_IDS.has(n.id) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    const nodes = [];
+    let text = '';
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      nodes.push({ node, start: text.length, end: text.length + node.nodeValue.length });
+      text += node.nodeValue;
+    }
+    return { nodes, text };
+  }
+
+  // Start and end of a range inside the string of collectText(), or null.
+  function rangeOffsets(range, collected) {
+    let start = -1;
+    let end = -1;
+    for (const entry of collected.nodes) {
+      if (!range.intersectsNode(entry.node)) continue;
+      const s = entry.node === range.startContainer ? range.startOffset : 0;
+      const e = entry.node === range.endContainer ? range.endOffset : entry.node.nodeValue.length;
+      if (s >= e) continue;
+      if (start < 0) start = entry.start + s;
+      end = entry.start + e;
+    }
+    return start < 0 ? null : { start, end };
+  }
+
+  function findOffsets(c, collected) {
+    const { text } = collected;
+    const prefix = c.prefix || '';
+    const suffix = c.suffix || '';
+    for (const [before, after] of [[prefix, suffix], [prefix, ''], ['', suffix], ['', '']]) {
+      const at = text.indexOf(before + c.text + after);
+      if (at >= 0) return { start: at + before.length, end: at + before.length + c.text.length };
+      if (!before && !after) break;
+    }
+    return null;
+  }
+
+  function wrapOffsets(c, collected, offsets) {
+    const made = [];
+    for (const entry of collected.nodes) {
+      const s = Math.max(offsets.start, entry.start) - entry.start;
+      const e = Math.min(offsets.end, entry.end) - entry.start;
+      if (s >= e || !/\S/.test(entry.node.nodeValue.slice(s, e))) continue;
+      const span = document.createElement('span');
+      span.className = 'webnote-cm';
+      span.dataset.wnc = c.id;
+      span.style.cssText = 'background-color: rgba(250, 204, 21, 0.22); border-bottom: 2px dotted #d97706; border-radius: 2px;';
+      const r = document.createRange();
+      r.setStart(entry.node, s);
+      r.setEnd(entry.node, e);
+      try { r.surroundContents(span); made.push(span); } catch (_) { /* the text cannot be wrapped here */ }
+    }
+    return made;
+  }
+
+  function unwrap(id) {
+    document.querySelectorAll(`.webnote-cm[data-wnc="${CSS.escape(String(id))}"]`).forEach((s) => {
+      const parent = s.parentNode;
+      s.replaceWith(...s.childNodes);
+      parent?.normalize();
+    });
+    spans.delete(id);
+  }
+
+  function cssPath(el) {
+    const parts = [];
+    while (el && el.nodeType === Node.ELEMENT_NODE && el !== document.documentElement) {
+      if (el.id && document.querySelectorAll(`#${CSS.escape(el.id)}`).length === 1) {
+        parts.unshift(`#${CSS.escape(el.id)}`);
+        break;
+      }
+      const parent = el.parentElement;
+      if (!parent) break;
+      parts.unshift(`${el.tagName.toLowerCase()}:nth-child(${[...parent.children].indexOf(el) + 1})`);
+      el = parent;
+    }
+    return parts.join(' > ');
+  }
+
+  function findElement(c) {
+    if (!c.selector) return null;
+    try {
+      const el = document.querySelector(c.selector);
+      return el && !el.closest('#webnote-shadow-host') ? el : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const elementLabel = (el, c) => {
+    const tag = (el?.tagName || c.tag || 'element').toLowerCase();
+    const text = (el?.textContent || c.text || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return text ? `<${tag}> ${text}` : `<${tag}>`;
+  };
+
+  // ── Painting ──────────────────────────────────────────────────────────────────
+  // Puts the underline and the icon of a comment on the page; false while its anchor cannot be found.
+  function paint(c) {
+    if (c.type === 'element') {
+      if (!findElement(c)) return false;
+    } else {
+      const live = spans.get(c.id);
+      if (live?.length && live.every((s) => s.isConnected)) { ensureMarker(c); return true; }
+      unwrap(c.id);
+      const collected = collectText();
+      const offsets = findOffsets(c, collected);
+      if (!offsets) return false;
+      const made = wrapOffsets(c, collected, offsets);
+      if (!made.length) return false;
+      spans.set(c.id, made);
+    }
+    ensureMarker(c);
+    return true;
+  }
+
+  function paintAll() {
+    if (!document.body || !ctx.isActive()) return 0;
+    installPageStyles();
+    let missing = 0;
+    for (const c of pageComments()) {
+      if (!paint(c)) missing++;
+    }
+    watch();
+    schedule();
+    return missing;
+  }
+
+  // Dynamic pages build their text late: look again a few times.
+  let restoreTimers = [];
+  function restore() {
+    restoreTimers.forEach(clearTimeout);
+    restoreTimers = [700, 2500, 6000].map((delay) => setTimeout(() => { if (ctx.isActive()) paintAll(); }, delay));
+  }
+
+  function clearPage() {
+    restoreTimers.forEach(clearTimeout);
+    hideCard(true);
+    for (const id of [...spans.keys()]) unwrap(id);
+    markers.forEach((m) => m.remove());
+    markers.clear();
+    repaints.clear();
+    observer?.disconnect();
+    observer = null;
+  }
+
+  // ── Icons ─────────────────────────────────────────────────────────────────────
+  const BUBBLE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  const SVG = (path) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const ICON = {
+    edit: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+    trash: SVG('<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>'),
+    list: SVG('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+    link: SVG('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+  };
+
+  // ── Icons on the page ─────────────────────────────────────────────────────────
+  function ensureLayer() {
+    const shadow = ctx.getShadow();
+    if (!shadow) return null;
+    if (layer && layer.isConnected && layer.getRootNode() === shadow) return layer;
+    layer = shadow.querySelector('.wn-cm-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'wn-cm-layer';
+      shadow.appendChild(layer);
+    }
+    card = null;
+    return layer;
+  }
+
+  function ensureMarker(c) {
+    const host = ensureLayer();
+    if (!host) return;
+    let m = markers.get(c.id);
+    if (m && m.isConnected) { m.classList.toggle('empty', !c.body); return; }
+    m = document.createElement('button');
+    m.type = 'button';
+    m.className = `wn-cm-marker${c.body ? '' : ' empty'}`;
+    m.dataset.id = c.id;
+    m.innerHTML = BUBBLE;
+    m.setAttribute('aria-label', tr('comment.show'));
+    m.addEventListener('mouseenter', () => showHover(c.id));
+    m.addEventListener('mouseleave', scheduleHide);
+    m.addEventListener('focus', () => showHover(c.id));
+    m.addEventListener('click', (e) => { e.stopPropagation(); openCard(c.id, 'edit'); });
+    host.appendChild(m);
+    markers.set(c.id, m);
+  }
+
+  // Where the anchor is on screen, or null when it cannot be seen.
+  function anchorRect(c) {
+    if (c.type === 'element') {
+      const el = findElement(c);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return null;
+      return r;
+    }
+    const list = (spans.get(c.id) || []).filter((s) => s.isConnected);
+    if (!list.length) return null;
+    const rects = list[list.length - 1].getClientRects();
+    return rects.length ? rects[rects.length - 1] : null;
+  }
+
+  function placeMarkers() {
+    frame = 0;
+    if (!ctx.isActive()) return;
+    let lost = false;
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const reads = [];
+    for (const c of pageComments()) {
+      const m = markers.get(c.id);
+      if (!m) continue;
+      const r = anchorRect(c);
+      if (!r && (c.type === 'text' && !(spans.get(c.id) || []).every((s) => s.isConnected))) lost = true;
+      reads.push([m, c, r]);
+    }
+    for (const [m, c, r] of reads) {
+      if (!r || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) { m.style.display = 'none'; continue; }
+      let left;
+      let top;
+      if (c.type === 'element') {
+        left = r.right - MARKER / 2;
+        top = Math.max(r.top - MARKER / 2, 6);
+        top = Math.min(top, Math.max(r.bottom - MARKER, 6));
+      } else {
+        left = r.right + 1;
+        top = r.top - MARKER + 4; // sits at the end of the text like a footnote mark
+      }
+      left = Math.max(2, Math.min(left, vw - MARKER - 2));
+      top = Math.max(2, Math.min(top, vh - MARKER - 2));
+      m.style.display = '';
+      m.style.left = `${Math.round(left)}px`;
+      m.style.top = `${Math.round(top)}px`;
+    }
+    if (current) positionCard();
+    if (lost) retryLost();
+  }
+
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(placeMarkers); };
+
+  // A page script replaced the text a comment was wrapped around: wrap it again, a few times at most.
+  let retryTimer = 0;
+  function retryLost() {
+    if (retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = 0;
+      for (const c of pageComments()) {
+        if (c.type !== 'text') continue;
+        const live = spans.get(c.id);
+        if (live && live.every((s) => s.isConnected)) continue;
+        const tries = (repaints.get(c.id) || 0) + 1;
+        repaints.set(c.id, tries);
+        if (tries <= MAX_REPAINTS) paint(c);
+      }
+      schedule();
+    }, 600);
+  }
+
+  let listening = false;
+  function watch() {
+    if (!listening) {
+      listening = true;
+      window.addEventListener('scroll', schedule, { capture: true, passive: true });
+      window.addEventListener('resize', schedule, { passive: true });
+    }
+    if (observer || !document.body) return;
+    let pending = 0;
+    observer = new MutationObserver((records) => {
+      // Our own wrapping and the toolbar are no reason to look again.
+      if (records.every((r) => [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeType === 1 && (OWN_IDS.has(n.id) || n.classList?.contains('webnote-cm'))))) return;
+      if (pending) return;
+      pending = setTimeout(() => { pending = 0; schedule(); }, 150);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  // ── The card ──────────────────────────────────────────────────────────────────
+  const find = (id) => comments.find((c) => c.id === id);
+
+  function showHover(id) {
+    clearTimeout(hideTimer);
+    if (current?.mode === 'edit') return;
+    if (current?.id === id) return;
+    openCard(id, 'view');
+  }
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    if (current?.mode === 'edit') return;
+    hideTimer = setTimeout(() => hideCard(), 280);
+  }
+
+  function ensureCard() {
+    const host = ensureLayer();
+    if (!host) return null;
+    if (card && card.isConnected) return card;
+    card = document.createElement('div');
+    card.className = 'wn-cm-card';
+    card.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    card.addEventListener('mouseleave', scheduleHide);
+    // Keys typed in the card must not reach the shortcuts of the page.
+    for (const type of ['keydown', 'keyup', 'keypress']) card.addEventListener(type, (e) => e.stopPropagation());
+    host.appendChild(card);
+    return card;
+  }
+
+  function openCard(id, mode) {
+    const c = find(id);
+    if (!c || !ensureCard()) return;
+    clearTimeout(hideTimer);
+    if (current && current.id !== id && current.mode === 'edit') commit();
+    current = { id, mode, isNew: current?.id === id ? current.isNew : false };
+    renderCard(c);
+  }
+
+  function renderCard(c) {
+    card.replaceChildren();
+    card.dataset.mode = current.mode;
+    const el = c.type === 'element' ? findElement(c) : null;
+
+    const quote = document.createElement('div');
+    quote.className = 'wn-cm-quote';
+    quote.textContent = c.type === 'element' ? elementLabel(el, c) : c.text.replace(/\s+/g, ' ').slice(0, 140);
+    card.appendChild(quote);
+
+    if (current.mode === 'edit') renderEditor(c);
+    else renderView(c);
+
+    card.style.display = 'block';
+    // Show the part of the page the comment is about while it is shown.
+    if (c.type === 'element') outline(el);
+    positionCard();
+  }
+
+  function renderView(c) {
+    const body = document.createElement('div');
+    body.className = 'wn-cm-body';
+    // renderMarkdown escapes the text first: the only markup is the one of its own rules.
+    body.innerHTML = c.body ? Rich.renderMarkdown(c.body) : `<span class="wn-cm-empty">${Rich.escapeHtml(tr('comment.empty'))}</span>`;
+    card.appendChild(body);
+
+    const foot = document.createElement('div');
+    foot.className = 'wn-cm-foot';
+    const date = document.createElement('span');
+    date.className = 'wn-cm-date';
+    date.textContent = new Date(c.updated || c.created || Date.now()).toLocaleString();
+    foot.appendChild(date);
+    const actions = document.createElement('span');
+    actions.className = 'wn-cm-actions';
+    actions.append(
+      iconButton(ICON.edit, tr('comment.edit'), () => openCard(c.id, 'edit')),
+      iconButton(ICON.trash, tr('common.delete'), () => remove(c.id), 'danger'),
+    );
+    foot.appendChild(actions);
+    card.appendChild(foot);
+  }
+
+  function iconButton(html, title, onClick, extra = '') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `wn-cm-btn ${extra}`.trim();
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.innerHTML = html;
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return b;
+  }
+
+  // Puts the Markdown marks around the selected text of the field (or around an example word).
+  function surround(area, before, after, sample) {
+    const { selectionStart: s, selectionEnd: e, value } = area;
+    const chosen = value.slice(s, e) || sample;
+    area.setRangeText(`${before}${chosen}${after}`, s, e, 'end');
+    area.setSelectionRange(s + before.length, s + before.length + chosen.length);
+    area.focus();
+  }
+
+  function toggleList(area) {
+    const { selectionStart: s, selectionEnd: e, value } = area;
+    const from = value.lastIndexOf('\n', s - 1) + 1;
+    const nl = value.indexOf('\n', e);
+    const to = nl < 0 ? value.length : nl;
+    const lines = value.slice(from, to).split('\n');
+    const all = lines.every((l) => /^\s*[-*]\s/.test(l));
+    area.setRangeText(lines.map((l) => (all ? l.replace(/^\s*[-*]\s/, '') : `- ${l}`)).join('\n'), from, to, 'select');
+    area.focus();
+  }
+
+  function renderEditor(c) {
+    const bar = document.createElement('div');
+    bar.className = 'wn-cm-tools';
+    const area = document.createElement('textarea');
+    area.className = 'wn-cm-input';
+    area.rows = 4;
+    area.value = c.body || '';
+    area.placeholder = tr('comment.placeholder');
+    area.spellcheck = true;
+
+    const tool = (label, title, fn, cls = '') => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `wn-cm-tool ${cls}`.trim();
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.innerHTML = label;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+      bar.appendChild(b);
+    };
+    tool('<b>B</b>', `${tr('comment.bold')} (Ctrl+B)`, () => surround(area, '**', '**', tr('comment.sampleText')));
+    tool('<i>I</i>', `${tr('comment.italic')} (Ctrl+I)`, () => surround(area, '*', '*', tr('comment.sampleText')));
+    tool('<u>U</u>', `${tr('comment.underline')} (Ctrl+U)`, () => surround(area, '++', '++', tr('comment.sampleText')));
+    tool('<s>S</s>', tr('comment.strike'), () => surround(area, '~~', '~~', tr('comment.sampleText')));
+    tool('&lt;/&gt;', tr('comment.code'), () => surround(area, '`', '`', 'code'), 'mono');
+    tool(ICON.list, tr('comment.list'), () => toggleList(area));
+    tool(ICON.link, tr('comment.link'), () => {
+      surround(area, '[', '](https://)', tr('comment.sampleText'));
+      const end = area.selectionEnd + 2; // select the address
+      area.setSelectionRange(end + 1, end + 9);
+    });
+    card.appendChild(bar);
+    card.appendChild(area);
+
+    area.addEventListener('keydown', (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key === 'Enter') { e.preventDefault(); commit(); hideCard(true); return; }
+      if (e.key === 'Escape') { e.preventDefault(); cancel(); return; }
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === 'b') { e.preventDefault(); surround(area, '**', '**', tr('comment.sampleText')); }
+      else if (key === 'i') { e.preventDefault(); surround(area, '*', '*', tr('comment.sampleText')); }
+      else if (key === 'u') { e.preventDefault(); surround(area, '++', '++', tr('comment.sampleText')); }
+    });
+
+    const foot = document.createElement('div');
+    foot.className = 'wn-cm-foot';
+    const hint = document.createElement('span');
+    hint.className = 'wn-cm-date';
+    hint.textContent = tr('comment.hint');
+    foot.appendChild(hint);
+    const actions = document.createElement('span');
+    actions.className = 'wn-cm-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'wn-cm-text-btn';
+    cancelBtn.textContent = tr('common.cancel');
+    cancelBtn.addEventListener('click', (e) => { e.stopPropagation(); cancel(); });
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'wn-cm-text-btn primary';
+    saveBtn.textContent = tr('comment.save');
+    saveBtn.addEventListener('click', (e) => { e.stopPropagation(); commit(); hideCard(true); });
+    actions.append(cancelBtn, saveBtn);
+    foot.appendChild(actions);
+    card.appendChild(foot);
+    setTimeout(() => { area.focus(); area.setSelectionRange(area.value.length, area.value.length); }, 0);
+  }
+
+  // Saves what is in the editor. An empty text removes a comment that was never saved.
+  function commit() {
+    if (!current || current.mode !== 'edit' || !card) return;
+    const c = find(current.id);
+    const area = card.querySelector('.wn-cm-input');
+    if (!c || !area) return;
+    const body = area.value.trim();
+    if (!body && current.isNew) { remove(c.id); return; }
+    if (body !== (c.body || '')) {
+      c.body = body;
+      c.updated = Date.now();
+      ctx.save(comments);
+    }
+    current.isNew = false;
+    markers.get(c.id)?.classList.toggle('empty', !c.body);
+  }
+
+  function cancel() {
+    if (!current) return;
+    const c = find(current.id);
+    if (current.isNew && c && !c.body) remove(c.id);
+    else hideCard(true);
+  }
+
+  function hideCard(force) {
+    if (!force && current?.mode === 'edit') return;
+    clearTimeout(hideTimer);
+    if (card) card.style.display = 'none';
+    outline(null);
+    current = null;
+  }
+
+  function remove(id) {
+    const c = find(id);
+    if (!c) return;
+    comments = comments.filter((x) => x.id !== id);
+    unwrap(id);
+    markers.get(id)?.remove();
+    markers.delete(id);
+    if (current?.id === id) hideCard(true);
+    ctx.save(comments);
+  }
+
+  // Frame around the element of an element comment while its card is open.
+  let frameEl = null;
+  function outline(el) {
+    if (!el) { frameEl?.remove(); frameEl = null; return; }
+    const host = ensureLayer();
+    if (!host) return;
+    if (!frameEl || !frameEl.isConnected) {
+      frameEl = document.createElement('div');
+      frameEl.className = 'wn-cm-frame';
+      host.appendChild(frameEl);
+    }
+    const r = el.getBoundingClientRect();
+    Object.assign(frameEl.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  }
+
+  function positionCard() {
+    if (!current || !card || card.style.display === 'none') return;
+    const c = find(current.id);
+    if (!c) return;
+    const r = anchorRect(c);
+    if (!r) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+    let left = Math.max(8, Math.min(r.left, vw - w - 8));
+    let top = r.bottom + 8;
+    if (c.type === 'element') { left = Math.max(8, Math.min(r.right - w, vw - w - 8)); top = Math.max(8, r.top + 14); }
+    if (top + h > vh - 8) top = Math.max(8, r.top - h - 8);
+    top = Math.max(8, Math.min(top, vh - h - 8));
+    card.style.left = `${Math.round(left)}px`;
+    card.style.top = `${Math.round(top)}px`;
+    if (c.type === 'element') outline(findElement(c));
+  }
+
+  // ── Events on the page ────────────────────────────────────────────────────────
+  let bound = false;
+  function bindPage() {
+    if (bound) return;
+    bound = true;
+    document.addEventListener('mouseover', (e) => {
+      const span = e.target.closest?.('.webnote-cm');
+      if (span && ctx.isActive()) showHover(span.dataset.wnc);
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest?.('.webnote-cm')) scheduleHide();
+    });
+    // A click anywhere else closes the editor and keeps what was typed.
+    document.addEventListener('pointerdown', (e) => {
+      if (!current || current.mode !== 'edit') return;
+      const path = e.composedPath();
+      if (path.includes(card) || path.some((n) => n.classList?.contains?.('wn-cm-marker'))) return;
+      commit();
+      hideCard(true);
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && current?.mode === 'view') hideCard(true);
+    });
+  }
+
+  // ── Public API ────────────────────────────────────────────────────────────────
+  function init(context) {
+    ctx = context;
+    bindPage();
+  }
+
+  function load(list) {
+    comments = Array.isArray(list) ? list : [];
+  }
+
+  // Right-click on a selection comments the text, right-click on anything else its element.
+  // `range` is the selection at the time of the click (the menu clears it), `target` the clicked node.
+  function add({ range, target }) {
+    if (!ctx.isActive() || !document.body) return false;
+    installPageStyles();
+    const now = Date.now();
+    const base = { id: String(now), url: here(), body: '', created: now, updated: now };
+    let c = null;
+
+    if (range && !range.collapsed) {
+      const collected = collectText();
+      const offsets = rangeOffsets(range, collected);
+      if (offsets) {
+        const text = collected.text.slice(offsets.start, offsets.end).slice(0, MAX_ANCHOR);
+        if (text.trim()) {
+          c = {
+            ...base, type: 'text', text,
+            prefix: collected.text.slice(Math.max(0, offsets.start - CONTEXT_CHARS), offsets.start),
+            suffix: collected.text.slice(offsets.start + text.length, offsets.start + text.length + CONTEXT_CHARS),
+          };
+        }
+      }
+    }
+    if (!c) {
+      let el = target?.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
+      if (!el || el.closest('#webnote-shadow-host')) el = document.body;
+      c = { ...base, type: 'element', selector: cssPath(el) || 'body', tag: el.tagName.toLowerCase(), text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+    }
+
+    comments.push(c);
+    if (!paint(c)) { comments = comments.filter((x) => x !== c); return false; }
+    ctx.save(comments);
+    window.getSelection()?.removeAllRanges();
+    watch();
+    placeMarkers();
+    current = { id: c.id, mode: 'edit', isNew: true };
+    ensureCard();
+    renderCard(c);
+    return true;
+  }
+
+  // Another tab or the dashboard changed the comments.
+  function sync(next) {
+    const keep = new Set(next.map((c) => c.id));
+    for (const c of comments) {
+      if (!keep.has(c.id)) {
+        unwrap(c.id);
+        markers.get(c.id)?.remove();
+        markers.delete(c.id);
+        if (current?.id === c.id) hideCard(true);
+      }
+    }
+    comments = next;
+    if (current?.mode === 'edit' && !find(current.id)) hideCard(true);
+    if (ctx.isActive()) paintAll();
+    if (current && find(current.id) && current.mode === 'view') renderCard(find(current.id));
+  }
+
+  function jumpTo(id) {
+    const c = find(id);
+    if (!c) return false;
+    if (!paint(c)) return false;
+    const target = c.type === 'element' ? findElement(c) : spans.get(c.id)?.[0];
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => { placeMarkers(); openCard(c.id, 'view'); }, 450);
+    return true;
+  }
+
+  // The comments of this page in the order of the text, each with its anchor element, for the print view.
+  function forPrint() {
+    const out = pageComments().map((c) => {
+      const el = c.type === 'element' ? findElement(c) : spans.get(c.id)?.find((s) => s.isConnected) || null;
+      const last = c.type === 'element' ? null : [...(spans.get(c.id) || [])].reverse().find((s) => s.isConnected) || null;
+      return { comment: c, first: el, last, label: c.type === 'element' ? elementLabel(el, c) : c.text };
+    });
+    out.sort((a, b) => {
+      if (!a.first || !b.first) return a.first ? -1 : b.first ? 1 : 0;
+      return a.first.compareDocumentPosition(b.first) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    return out;
+  }
+
+  root.WebNoteComments = {
+    init, load, add, sync, restore, paintAll, clearPage, jumpTo, forPrint, installPageStyles,
+    all: () => comments, pageComments,
+    onUrlChange() { clearPage(); repaints.clear(); restore(); paintAll(); },
+  };
+})(self);

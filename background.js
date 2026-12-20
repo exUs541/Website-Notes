@@ -23,6 +23,8 @@ async function buildMenus() {
   chrome.contextMenus.create({ id: 'add-note',       title: I18n.t('ctx.createNote'),          contexts: ['all'] }, ignoreErr);
   chrome.contextMenus.create({ id: 'add-note-sel',   title: I18n.t('ctx.noteFromSelection'),   contexts: ['selection'] }, ignoreErr);
   chrome.contextMenus.create({ id: 'add-highlight',  title: I18n.t('ctx.highlight'),           contexts: ['selection'] }, ignoreErr);
+  // On a selection the comment belongs to the text, anywhere else to the element that was clicked.
+  chrome.contextMenus.create({ id: 'add-comment',    title: I18n.t('ctx.addComment'),          contexts: ['all'] }, ignoreErr);
 }
 
 // ── Master switch ─────────────────────────────────────────────────────────────
@@ -77,6 +79,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     'add-note':      { action: 'ADD_NOTE',      text: info.selectionText || '' },
     'add-note-sel':  { action: 'ADD_NOTE',      text: info.selectionText || '' },
     'add-highlight': { action: 'ADD_HIGHLIGHT', text: info.selectionText || '' },
+    'add-comment':   { action: 'ADD_COMMENT' },
   };
   const msg = msgMap[info.menuItemId];
   if (msg) chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
