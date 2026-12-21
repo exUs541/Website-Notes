@@ -5,7 +5,8 @@
 // icon (or the text) shows the comment, clicking the icon edits it. Comments are written in a small
 // Markdown dialect (see WebNoteRich.renderMarkdown).
 //
-//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, figures, created, updated }
+//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, figures, color?, created, updated }
+//   (color is a #rrggbb string; missing = the default amber, so the user can apply a colour logic of their own)
 //   `figures` holds the pictures of the comment in the format of note bodies (see richtext.js).
 //
 // The text of a comment is found again by its words (with some words before and after it, to tell
@@ -39,13 +40,41 @@
   const markers = new Map();    // id -> button
 
   const tr = (key, params) => ctx.tr(key, params);
+
+  // ── Colours ───────────────────────────────────────────────────────────────────
+  const DEFAULT_COLOR = '#f59e0b';
+  const COLORS = ['#f59e0b', '#ef4444', '#f97316', '#84cc16', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const colorOf = (c) => (c && HEX.test(c.color || '') ? c.color.toLowerCase() : DEFAULT_COLOR);
+  const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const tint = (hex, a) => `rgba(${channels(hex).join(', ')}, ${a})`;
+  // A darker shade of the colour, for text such as the [n] marks in print.
+  const inkOf = (c) => `rgb(${channels(colorOf(c)).map((v) => Math.round(v * 0.72)).join(', ')})`;
+
+  function styleSpan(span, color) {
+    span.style.backgroundColor = tint(color, 0.22);
+    span.style.borderBottom = `2px dotted ${color}`;
+    span.style.borderRadius = '2px';
+    span.style.setProperty('--wn-ch', tint(color, 0.42)); // hover colour, used by PAGE_CSS
+  }
+
+  // Shows `color` on everything that belongs to the comment.
+  function applyColor(c, color) {
+    (spans.get(c.id) || []).forEach((s) => styleSpan(s, color));
+    const m = markers.get(c.id);
+    if (m) m.style.background = color;
+    if (card && current?.id === c.id) {
+      card.style.setProperty('--wn-cm-color', color);
+      if (frameEl) frameEl.style.setProperty('--wn-cm-color', color);
+    }
+  }
   const here = () => ctx.normUrl(location.href);
   const pageComments = () => comments.filter((c) => ctx.normUrl(c.url) === here());
 
   // ── Page styles ───────────────────────────────────────────────────────────────
   const PAGE_CSS = `
 .webnote-hl, .webnote-cm { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.webnote-cm:hover { background-color: rgba(250, 204, 21, 0.42) !important; }
+.webnote-cm:hover { background-color: var(--wn-ch, rgba(245, 158, 11, 0.42)) !important; }
 @media print {
   #webnote-shadow-host { display: none !important; }
   .webnote-cm { cursor: auto !important; }
@@ -117,7 +146,7 @@
       const span = document.createElement('span');
       span.className = 'webnote-cm';
       span.dataset.wnc = c.id;
-      span.style.cssText = 'background-color: rgba(250, 204, 21, 0.22); border-bottom: 2px dotted #d97706; border-radius: 2px;';
+      styleSpan(span, colorOf(c));
       const r = document.createRange();
       r.setStart(entry.node, s);
       r.setEnd(entry.node, e);
@@ -246,12 +275,13 @@
     const host = ensureLayer();
     if (!host) return;
     let m = markers.get(c.id);
-    if (m && m.isConnected) { m.classList.toggle('empty', !hasContent(c)); return; }
+    if (m && m.isConnected) { m.classList.toggle('empty', !hasContent(c)); m.style.background = colorOf(c); return; }
     m = document.createElement('button');
     m.type = 'button';
     m.className = `wn-cm-marker${hasContent(c) ? '' : ' empty'}`;
     m.dataset.id = c.id;
     m.innerHTML = BUBBLE;
+    m.style.background = colorOf(c);
     m.setAttribute('aria-label', tr('comment.show'));
     m.addEventListener('mouseenter', () => showHover(c.id));
     m.addEventListener('mouseleave', scheduleHide);
@@ -403,6 +433,7 @@
   function renderCard(c) {
     card.replaceChildren();
     card.dataset.mode = current.mode;
+    card.style.setProperty('--wn-cm-color', colorOf(c));
     const el = c.type === 'element' ? findElement(c) : null;
 
     const quote = document.createElement('div');
@@ -416,6 +447,7 @@
     card.style.display = 'block';
     // Show the part of the page the comment is about while it is shown.
     if (c.type === 'element') outline(el);
+    if (frameEl) frameEl.style.setProperty('--wn-cm-color', colorOf(c));
     positionCard();
   }
 
@@ -549,9 +581,49 @@
       addFiles(files);
     });
 
+    // Colour: a fixed palette plus any colour of the user's own.
+    let draft = colorOf(c);
+    const colors = document.createElement('div');
+    colors.className = 'wn-cm-colors';
+    const swatches = [];
+    const setDraft = (value) => {
+      draft = value;
+      current.draftColor = value;
+      swatches.forEach((s) => s.classList.toggle('on', s.dataset.color === value));
+      custom.classList.toggle('on', !COLORS.includes(value));
+      custom.value = value;
+      applyColor(c, value);
+    };
+    COLORS.forEach((value) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wn-cm-swatch';
+      b.dataset.color = value;
+      b.style.background = value;
+      const label = value === DEFAULT_COLOR ? tr('comment.colorDefault') : value;
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => { e.stopPropagation(); setDraft(value); });
+      swatches.push(b);
+      colors.appendChild(b);
+    });
+    const custom = document.createElement('input');
+    custom.type = 'color';
+    custom.className = 'wn-cm-custom';
+    custom.title = tr('comment.colorCustom');
+    custom.setAttribute('aria-label', tr('comment.colorCustom'));
+    custom.addEventListener('input', () => { if (HEX.test(custom.value)) setDraft(custom.value.toLowerCase()); });
+    colors.appendChild(custom);
+    current.draftColor = draft;
+    swatches.forEach((s) => s.classList.toggle('on', s.dataset.color === draft));
+    custom.classList.toggle('on', !COLORS.includes(draft));
+    custom.value = draft;
+
     card.appendChild(bar);
     card.appendChild(area);
     card.appendChild(figs);
+    card.appendChild(colors);
 
     area.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -597,13 +669,16 @@
     const body = area.value.trim();
     const figures = Rich.serialize(card.querySelector('.wn-cm-figs'));
     if (!body && !figures && current.isNew) { remove(c.id); return; }
-    if (body !== (c.body || '') || figures !== (c.figures || '')) {
+    const color = HEX.test(current.draftColor || '') ? current.draftColor.toLowerCase() : colorOf(c);
+    if (body !== (c.body || '') || figures !== (c.figures || '') || color !== colorOf(c)) {
       c.body = body;
       c.figures = figures;
+      if (color === DEFAULT_COLOR) delete c.color; else c.color = color;
       c.updated = Date.now();
       ctx.save(comments);
     }
     current.isNew = false;
+    applyColor(c, colorOf(c));
     markers.get(c.id)?.classList.toggle('empty', !hasContent(c));
   }
 
@@ -611,7 +686,10 @@
     if (!current) return;
     const c = find(current.id);
     if (current.isNew && c && !hasContent(c)) remove(c.id);
-    else hideCard(true);
+    else {
+      if (c) applyColor(c, colorOf(c)); // drop a colour that was only tried out
+      hideCard(true);
+    }
   }
 
   function hideCard(force) {
@@ -788,7 +866,7 @@
 
   root.WebNoteComments = {
     init, load, add, sync, restore, paintAll, clearPage, jumpTo, forPrint, installPageStyles,
-    all: () => comments, pageComments,
+    all: () => comments, pageComments, colorOf, inkOf,
     onUrlChange() { clearPage(); repaints.clear(); restore(); paintAll(); },
   };
 })(self);

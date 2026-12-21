@@ -80,11 +80,13 @@ ${Rich.figureCss(`#${ID}`)}`;
         const n = i + 1;
         if (item.last) {
           const mark = el('sup', 'webnote-print-ref', `[${n}]`);
+          mark.style.color = Comments.inkOf(item.comment);
           item.last.after(mark);
           refs.push(mark);
         }
         const row = el('div', 'wn-p-item');
         const quote = el('div', 'wn-p-quote');
+        quote.style.borderLeftColor = Comments.colorOf(item.comment);
         quote.append(el('span', 'wn-p-num', `[${n}]`), document.createTextNode(item.label.replace(/\s+/g, ' ').slice(0, 220)));
         const body = el('div', 'wn-p-body');
         body.innerHTML = Rich.renderMarkdown(item.comment.body); // escaped by the renderer

@@ -16,7 +16,7 @@
 ## Features
 
 - **Sticky notes on any website**: drag, resize, color and tag them, pin them to the page, collapse them to a floating icon. Choose whether a note shows on this page, on the same path or on the whole site.
-- **Comments on text and elements**: select text (or right-click an element) and choose **WebNote: Add Comment**. The text gets a small comment icon; hover the icon or the text to read the comment, click the icon to edit it. Comments support Markdown (**bold**, *italic*, ++underline++, lists, links).
+- **Comments on text and elements**: select text (or right-click an element) and choose **WebNote: Add Comment**. The text gets a small comment icon; hover the icon or the text to read the comment, click the icon to edit it. Comments support Markdown (**bold**, *italic*, ++underline++, lists, links). Every comment can get its own color (ten presets or any color you pick), so you can apply a color logic of your own; the color is used for the text, the icon, the card and the print marks.
 - **Rich notes**: add pictures, GIFs, videos, screenshots of the page and your own drawings to a note, scale them by dragging the corner and record where they came from. Pin a note to a fixed position on the page.
 - **Comment mode and shortcuts**: the toolbar has a comment mode; select text and the comment editor opens at once. Every function (tools, notes, capture, undo, comment and highlight on the selection) can get its own shortcut in the dashboard under Settings > Keyboard shortcuts.
 - **Print with your notes**: printing a page adds numbered marks for the comments and a section with the comments and notes (pictures and sources included) after the page. Switch it off in the dashboard settings.

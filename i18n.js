@@ -260,6 +260,8 @@
       'comment.code': 'Code',
       'comment.list': 'Bullet list',
       'comment.link': 'Link',
+      'comment.colorDefault': 'Default color',
+      'comment.colorCustom': 'Pick any color',
       'comment.image': 'Add picture (or paste / drop it here)',
 
       // ── Media in notes ──────────────────────────────────────────────────────
@@ -578,6 +580,8 @@
       'comment.code': 'Code',
       'comment.list': 'Aufzählung',
       'comment.link': 'Link',
+      'comment.colorDefault': 'Standardfarbe',
+      'comment.colorCustom': 'Beliebige Farbe wählen',
       'comment.image': 'Bild hinzufügen (oder hier einfügen / ablegen)',
 
       // ── Medien in Notizen ───────────────────────────────────────────────────
