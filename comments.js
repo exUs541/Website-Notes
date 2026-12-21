@@ -272,6 +272,7 @@
     list: SVG('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
     image: SVG('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
     link: SVG('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+    palette: SVG('<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.7-.72 1.7-1.65 0-.44-.19-.84-.49-1.15-.3-.3-.49-.71-.49-1.2 0-.92.73-1.64 1.63-1.64h2.9c3.04 0 5.5-2.43 5.5-5.46C22 5.4 17.53 2 12 2z"/>'),
   };
 
   // ── Icons on the page ─────────────────────────────────────────────────────────
@@ -606,6 +607,30 @@
       addFiles(files);
     });
 
+    // Colour and icon sit behind one button at the end of the toolbar, like the colour menu of a note.
+    const popWrap = document.createElement('div');
+    popWrap.className = 'wn-cm-pop-wrap';
+    const paletteBtn = document.createElement('button');
+    paletteBtn.type = 'button';
+    paletteBtn.className = 'wn-cm-tool';
+    paletteBtn.title = tr('comment.appearance');
+    paletteBtn.setAttribute('aria-label', tr('comment.appearance'));
+    paletteBtn.setAttribute('aria-haspopup', 'true');
+    paletteBtn.innerHTML = ICON.palette;
+    paletteBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    const pop = document.createElement('div');
+    pop.className = 'wn-cm-pop';
+    pop.hidden = true;
+    paletteBtn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; paletteBtn.classList.toggle('open', !pop.hidden); positionCard(); });
+    popWrap.append(paletteBtn, pop);
+    bar.appendChild(popWrap);
+    // A click anywhere else in the card closes the menu.
+    card.addEventListener('click', (e) => {
+      if (pop.hidden || e.composedPath().includes(popWrap)) return;
+      pop.hidden = true;
+      paletteBtn.classList.remove('open');
+    });
+
     // Colour: a fixed palette plus any colour of the user's own.
     let draft = colorOf(c);
     const colors = document.createElement('div');
@@ -617,6 +642,7 @@
       swatches.forEach((s) => s.classList.toggle('on', s.dataset.color === value));
       custom.classList.toggle('on', !COLORS.includes(value));
       custom.value = value;
+      paletteBtn.style.color = value;
       applyColor(c, value);
     };
     COLORS.forEach((value) => {
@@ -658,7 +684,7 @@
       b.type = 'button';
       b.className = 'wn-cm-ico';
       b.dataset.icon = id;
-      b.innerHTML = markerSvg(id, 12);
+      b.innerHTML = markerSvg(id, 11);
       b.title = tr(`icon.${id}`);
       b.setAttribute('aria-label', tr(`icon.${id}`));
       b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -669,6 +695,7 @@
     current.draftIcon = draftIcon;
     iconButtons.forEach((b) => b.classList.toggle('on', b.dataset.icon === draftIcon));
     current.draftColor = draft;
+    paletteBtn.style.color = draft;
     swatches.forEach((s) => s.classList.toggle('on', s.dataset.color === draft));
     custom.classList.toggle('on', !COLORS.includes(draft));
     custom.value = draft;
@@ -676,8 +703,9 @@
     card.appendChild(bar);
     card.appendChild(area);
     card.appendChild(figs);
-    card.appendChild(colors);
-    card.appendChild(icons);
+    const sep = document.createElement('div');
+    sep.className = 'wn-cm-pop-sep';
+    pop.append(colors, sep, icons);
 
     area.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
