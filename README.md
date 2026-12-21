@@ -9,6 +9,7 @@
   <a href="https://microsoftedge.microsoft.com/addons/detail/webnote-draw-highlight-/lkmoaolmckolcikghcafiilfgnohibce"><img alt="Microsoft Edge Add-ons" src="https://img.shields.io/badge/Edge%20Add--ons-Install-0078D4?logo=microsoftedge&logoColor=white"></a>
   <a href="https://exus541.github.io/portfolio/details/webnote.html"><img alt="Website" src="https://img.shields.io/badge/Website-exus541.github.io-111827"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853">
+  <a href="https://github.com/exUs541/Website-Notes/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/exUs541/Website-Notes/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center"><img src="store-assets/screenshots/screenshot-1-turn-any-page-into-a-notebook.png" alt="WebNote on a web page: toolbar, sticky notes, highlights and a drawing" width="760"></p>
@@ -93,6 +94,8 @@ The extension runs straight from this folder, there is no build step.
 | `docs/` | privacy policy |
 | `tests/` | `node tests/check.js` runs the source checks |
 | `.github/` | release pipeline, see [RELEASING.md](.github/RELEASING.md) |
+
+Contributions are welcome, see [CONTRIBUTING](.github/CONTRIBUTING.md). Please report security problems privately, see [SECURITY](.github/SECURITY.md).
 
 ## License
 
