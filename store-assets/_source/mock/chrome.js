@@ -106,7 +106,7 @@
     storage: { local, onChanged: { addListener: (cb) => listeners.push(cb) } },
     runtime: {
       id: 'webnote-demo', // the content script takes a missing id for a removed extension
-      getManifest: () => ({ version: '2.3.1' }),
+      getManifest: () => ({ version: '2.4.0' }),
       getURL: (p) => '/ext/' + p,
       sendMessage: (msg, cb) => {
         window.__sent.push(msg);
