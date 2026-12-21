@@ -2161,3 +2161,34 @@
 
 .wn-cm-custom::-webkit-color-swatch-wrapper { padding: 0; }
 .wn-cm-custom::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+.wn-cm-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.wn-cm-ico {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--wn-cm-color, #f59e0b);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  cursor: pointer;
+}
+
+.wn-cm-ico:hover {
+  transform: scale(1.1);
+}
+
+.wn-cm-ico.on {
+  box-shadow: 0 0 0 2px #1e293b;
+}

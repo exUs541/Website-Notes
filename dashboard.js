@@ -382,7 +382,7 @@ function readBackup(text) {
   if (parts.comments) {
     parts.comments = parts.comments
       .filter((c) => (c.type === 'text' || c.type === 'element') && typeof c.url === 'string')
-      .map((c) => ({ ...c, id: String(c.id ?? crypto.randomUUID()), body: String(c.body ?? ''), text: String(c.text ?? ''), figures: sanitizeHtml(c.figures), color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : undefined }));
+      .map((c) => ({ ...c, id: String(c.id ?? crypto.randomUUID()), body: String(c.body ?? ''), text: String(c.text ?? ''), figures: sanitizeHtml(c.figures), color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : undefined, icon: /^[a-z]{2,12}$/.test(c.icon || '') ? c.icon : undefined }));
   }
   if (data.media !== undefined) {
     if (!isObject(data.media)) throw new Error('media must be an object');

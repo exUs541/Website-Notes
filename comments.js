@@ -5,7 +5,7 @@
 // icon (or the text) shows the comment, clicking the icon edits it. Comments are written in a small
 // Markdown dialect (see WebNoteRich.renderMarkdown).
 //
-//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, figures, color?, created, updated }
+//   comment = { id, url, type: 'text' | 'element', text, prefix, suffix, selector, tag, body, figures, color?, icon?, created, updated }
 //   (color is a #rrggbb string; missing = the default amber, so the user can apply a colour logic of their own)
 //   `figures` holds the pictures of the comment in the format of note bodies (see richtext.js).
 //
@@ -246,7 +246,25 @@
   }
 
   // ── Icons ─────────────────────────────────────────────────────────────────────
-  const BUBBLE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  // The symbol on the comment icon; the user picks one per comment (missing = speech bubble).
+  const MARKER_ICONS = {
+    comment: { fill: true, d: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+    info: { w: 3, d: '<path d="M12 11v6"/><path d="M12 7h.01"/>' },
+    help: { w: 2.6, d: '<path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.5-2.9 4.5"/><path d="M12 18h.01"/>' },
+    alert: { w: 3, d: '<path d="M12 5v8"/><path d="M12 18h.01"/>' },
+    link: { d: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>' },
+    star: { fill: true, d: '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>' },
+    flag: { d: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>' },
+    pin: { d: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>' },
+    check: { w: 3, d: '<path d="M5 12.5 9.5 17 19 7.5"/>' },
+    bulb: { d: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>' },
+  };
+  const DEFAULT_ICON = 'comment';
+  const iconOf = (c) => (c && Object.prototype.hasOwnProperty.call(MARKER_ICONS, c.icon) ? c.icon : DEFAULT_ICON);
+  const markerSvg = (id, size = 13) => {
+    const i = MARKER_ICONS[id] || MARKER_ICONS[DEFAULT_ICON];
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${i.fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${i.w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.d}</svg>`;
+  };
   const SVG = (path) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   const ICON = {
     edit: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
@@ -271,16 +289,23 @@
     return layer;
   }
 
+  function setMarkerIcon(m, id) {
+    if (m.dataset.icon === id) return;
+    m.dataset.icon = id;
+    m.innerHTML = markerSvg(id);
+  }
+
   function ensureMarker(c) {
     const host = ensureLayer();
     if (!host) return;
     let m = markers.get(c.id);
-    if (m && m.isConnected) { m.classList.toggle('empty', !hasContent(c)); m.style.background = colorOf(c); return; }
+    if (m && m.isConnected) { m.classList.toggle('empty', !hasContent(c)); m.style.background = colorOf(c); setMarkerIcon(m, iconOf(c)); return; }
     m = document.createElement('button');
     m.type = 'button';
     m.className = `wn-cm-marker${hasContent(c) ? '' : ' empty'}`;
     m.dataset.id = c.id;
-    m.innerHTML = BUBBLE;
+    m.dataset.icon = iconOf(c);
+    m.innerHTML = markerSvg(iconOf(c));
     m.style.background = colorOf(c);
     m.setAttribute('aria-label', tr('comment.show'));
     m.addEventListener('mouseenter', () => showHover(c.id));
@@ -615,6 +640,34 @@
     custom.setAttribute('aria-label', tr('comment.colorCustom'));
     custom.addEventListener('input', () => { if (HEX.test(custom.value)) setDraft(custom.value.toLowerCase()); });
     colors.appendChild(custom);
+
+    // Icon: the symbol on the page; the colour above applies to it.
+    let draftIcon = iconOf(c);
+    const icons = document.createElement('div');
+    icons.className = 'wn-cm-icons';
+    const iconButtons = [];
+    const setIcon = (id) => {
+      draftIcon = id;
+      current.draftIcon = id;
+      iconButtons.forEach((b) => b.classList.toggle('on', b.dataset.icon === id));
+      const m = markers.get(c.id);
+      if (m) setMarkerIcon(m, id);
+    };
+    Object.keys(MARKER_ICONS).forEach((id) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wn-cm-ico';
+      b.dataset.icon = id;
+      b.innerHTML = markerSvg(id, 12);
+      b.title = tr(`icon.${id}`);
+      b.setAttribute('aria-label', tr(`icon.${id}`));
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => { e.stopPropagation(); setIcon(id); });
+      iconButtons.push(b);
+      icons.appendChild(b);
+    });
+    current.draftIcon = draftIcon;
+    iconButtons.forEach((b) => b.classList.toggle('on', b.dataset.icon === draftIcon));
     current.draftColor = draft;
     swatches.forEach((s) => s.classList.toggle('on', s.dataset.color === draft));
     custom.classList.toggle('on', !COLORS.includes(draft));
@@ -624,6 +677,7 @@
     card.appendChild(area);
     card.appendChild(figs);
     card.appendChild(colors);
+    card.appendChild(icons);
 
     area.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -670,16 +724,20 @@
     const figures = Rich.serialize(card.querySelector('.wn-cm-figs'));
     if (!body && !figures && current.isNew) { remove(c.id); return; }
     const color = HEX.test(current.draftColor || '') ? current.draftColor.toLowerCase() : colorOf(c);
-    if (body !== (c.body || '') || figures !== (c.figures || '') || color !== colorOf(c)) {
+    const icon = Object.prototype.hasOwnProperty.call(MARKER_ICONS, current.draftIcon) ? current.draftIcon : iconOf(c);
+    if (body !== (c.body || '') || figures !== (c.figures || '') || color !== colorOf(c) || icon !== iconOf(c)) {
       c.body = body;
       c.figures = figures;
       if (color === DEFAULT_COLOR) delete c.color; else c.color = color;
+      if (icon === DEFAULT_ICON) delete c.icon; else c.icon = icon;
       c.updated = Date.now();
       ctx.save(comments);
     }
     current.isNew = false;
     applyColor(c, colorOf(c));
-    markers.get(c.id)?.classList.toggle('empty', !hasContent(c));
+    const mk = markers.get(c.id);
+    if (mk) setMarkerIcon(mk, iconOf(c));
+    mk?.classList.toggle('empty', !hasContent(c));
   }
 
   function cancel() {
@@ -687,7 +745,11 @@
     const c = find(current.id);
     if (current.isNew && c && !hasContent(c)) remove(c.id);
     else {
-      if (c) applyColor(c, colorOf(c)); // drop a colour that was only tried out
+      if (c) { // drop a colour or icon that was only tried out
+        applyColor(c, colorOf(c));
+        const mk = markers.get(c.id);
+        if (mk) setMarkerIcon(mk, iconOf(c));
+      }
       hideCard(true);
     }
   }

@@ -262,6 +262,16 @@
       'comment.link': 'Link',
       'comment.colorDefault': 'Default color',
       'comment.colorCustom': 'Pick any color',
+      'icon.comment': 'Comment',
+      'icon.info': 'Info',
+      'icon.help': 'Question',
+      'icon.alert': 'Important',
+      'icon.link': 'Link',
+      'icon.star': 'Star',
+      'icon.flag': 'Flag',
+      'icon.pin': 'Pin',
+      'icon.check': 'Done',
+      'icon.bulb': 'Idea',
       'comment.image': 'Add picture (or paste / drop it here)',
 
       // ── Media in notes ──────────────────────────────────────────────────────
@@ -582,6 +592,16 @@
       'comment.link': 'Link',
       'comment.colorDefault': 'Standardfarbe',
       'comment.colorCustom': 'Beliebige Farbe wählen',
+      'icon.comment': 'Kommentar',
+      'icon.info': 'Info',
+      'icon.help': 'Frage',
+      'icon.alert': 'Wichtig',
+      'icon.link': 'Link',
+      'icon.star': 'Stern',
+      'icon.flag': 'Flagge',
+      'icon.pin': 'Markierung',
+      'icon.check': 'Erledigt',
+      'icon.bulb': 'Idee',
       'comment.image': 'Bild hinzufügen (oder hier einfügen / ablegen)',
 
       // ── Medien in Notizen ───────────────────────────────────────────────────
