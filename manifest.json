@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "WebNote: Draw, Highlight & Sticky Notes",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Sticky notes, text highlighter & drawing tools for any website. Annotate pages, capture screenshots. 100% private, stored locally.",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "contextMenus",
     "activeTab",
     "scripting",
@@ -20,7 +21,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["i18n.js", "effects.js", "content.js"]
+      "js": ["i18n.js", "effects.js", "richtext.js", "comments.js", "print.js", "drawpad.js", "shortcuts.js", "content.js"]
     }
   ],
   "action": {

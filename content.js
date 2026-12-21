@@ -12,6 +12,10 @@
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   // Translated text for innerHTML templates (escaped).
   const trh = (key, params) => escapeHtml(tr(key, params));
+  // Rich text and media of notes (richtext.js), comments (comments.js), printing (print.js), sketch pad (drawpad.js).
+  const Rich = window.WebNoteRich;
+  const Comments = window.WebNoteComments;
+const WebNotePrint = window.WebNotePrint;
 
 const ICONS = {
   drag: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>`,
@@ -56,6 +60,8 @@ const ICONS = {
   trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`,
   refresh: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>`,
   tags: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
+  comment: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>`,
+  attach: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`,
   camera: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
   crop: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>`,
   monitor: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
@@ -85,6 +91,8 @@ let bubbleOpacity = 80;
 let drawings = [];
 let gifs = []; // the user's own GIFs and pictures: [{ id, src }] (storage key `gifs`)
 let gifPick = null; // the one the sticker tool places (storage key `gifPick`)
+let media = {}; // pictures, GIFs, videos and drawings inside notes: { id: { kind, src, at } } (storage key `media`)
+let printAnnotations = true; // add comments and notes to a printout (storage key `printAnnotations`)
 let seenAnimations = false; // the "New" tag on the sticker button goes once its menu was opened
 let activeTool = 'cursor'; // cursor, highlight, draw, rect, ellipse
 let activeColor = '#ef4444'; // default red
@@ -114,23 +122,48 @@ function persist(items) {
 
 // Shortcut that shows or hides the toolbar, set in the popup (storage key `toolbarShortcut`,
 // null = none).
-const DEFAULT_SHORTCUT = { code: 'KeyW', alt: true, ctrl: false, shift: false, meta: false, label: 'Alt+W' };
-let toolbarShortcut = DEFAULT_SHORTCUT;
-const readShortcut = (value) => { toolbarShortcut = value === undefined ? DEFAULT_SHORTCUT : value; };
+// Every function can have a shortcut of its own, set in the dashboard (see shortcuts.js). `toolbarShortcut`
+// is the one of show/hide, `shortcuts` holds the others.
+const Shortcuts = window.WebNoteShortcuts;
+let shortcutMap = Shortcuts.resolve();
+const readShortcuts = (data) => { shortcutMap = Shortcuts.resolve(data); };
+// What each shortcut does; the toolbar adds its own functions when it is built (see setupDrawingBoard).
+const shortcutActions = {
+  toggleToolbar: () => {
+    const bar = shadow?.querySelector('#webnote-drawbar');
+    if (bar) setToolbarHidden(bar.style.display !== 'none');
+  },
+  // With text selected the comment or highlight belongs to it; without, a comment goes to the element
+  // under the mouse.
+  addComment: () => {
+    const sel = window.getSelection();
+    const range = sel && sel.rangeCount && !sel.isCollapsed ? sel.getRangeAt(0).cloneRange() : null;
+    Comments.add({ range, target: lastHover });
+  },
+  addHighlight: () => {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return;
+    lastPageRange = sel.getRangeAt(0).cloneRange();
+    addHighlight(sel.toString());
+    sel.removeAllRanges();
+  },
+};
+let lastHover = null;
+document.addEventListener('mousemove', (e) => { lastHover = e.target; }, { capture: true, passive: true });
 
 try {
-  chrome.storage.local.get('toolbarShortcut').then(data => readShortcut(data.toolbarShortcut), () => { });
+  chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts, () => { });
 } catch (_) { }
 
 window.addEventListener('keydown', (e) => {
-  const key = toolbarShortcut;
-  if (!key || !e.isTrusted || e.repeat || !pageActive || !alive()) return;
-  if (e.code !== key.code || e.altKey !== key.alt || e.ctrlKey !== key.ctrl || e.shiftKey !== key.shift || e.metaKey !== key.meta) return;
-  const bar = shadow?.querySelector('#webnote-drawbar');
-  if (!bar) return;
+  if (!e.isTrusted || e.repeat || !pageActive || !alive()) return;
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) return; // plain keys are for typing
+  const id = Shortcuts.match(e, shortcutMap);
+  const run = id && shortcutActions[id];
+  if (!run) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  setToolbarHidden(bar.style.display !== 'none');
+  run();
 }, true);
 
 // Colour and opacity of the minimized icon, both set in the popup.
@@ -337,7 +370,7 @@ function migrateNote(note) {
 async function init() {
   try {
     await I18n.init(); // the language must be known before any text is built
-    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor']);
+    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'comments', 'media', 'printAnnotations']);
     notes = (data.notes || []).map(migrateNote);
     highlights = data.highlights || [];
     rules = data.rules || { hiddenUrls: [] };
@@ -350,6 +383,9 @@ async function init() {
     toolbarPicks = data.toolbarPicks || {};
     gifs = data.gifs || [];
     gifPick = data.gifPick || null;
+    media = data.media || {};
+    printAnnotations = data.printAnnotations !== false;
+    Comments.load(data.comments);
     seenAnimations = data.seenAnimations === true;
     toolbarHidden = data.toolbarHidden === true;
     dataLoaded = true;
@@ -362,7 +398,8 @@ async function init() {
       const cur = location.href;
       const hasContent = notes.some(n => isUrlMatch(n, cur)) || 
                          highlights.some(h => normUrl(h.url) === normUrl(cur)) || 
-                         drawings.some(d => normUrl(d.url) === normUrl(cur));
+                         drawings.some(d => normUrl(d.url) === normUrl(cur)) ||
+                         Comments.pageComments().length > 0;
       
       if (!hasContent) {
         toolbarState.hidden = true;
@@ -373,7 +410,8 @@ async function init() {
       const cur = location.href;
       const hasContent = notes.some(n => isUrlMatch(n, cur)) || 
                          highlights.some(h => normUrl(h.url) === normUrl(cur)) || 
-                         drawings.some(d => normUrl(d.url) === normUrl(cur));
+                         drawings.some(d => normUrl(d.url) === normUrl(cur)) ||
+                         Comments.pageComments().length > 0;
       if (!hasContent) {
         toolbarState.min = true; // Force icon mode on fresh pages
       }
@@ -390,6 +428,8 @@ async function init() {
     renderPageNotes();
     restoreHighlights();
     renderDrawings();
+    Comments.restore();
+    pruneMedia();
     updateBadge();
     window.addEventListener('scroll', updatePinnedPositions, { passive: true });
     updatePinnedPositions();
@@ -589,6 +629,11 @@ function injectUI() {
   shadow.appendChild(mainStyle);
   loadStyles(mainStyle);
 
+  // Pictures and videos inside notes (shared with the dashboard and the print view).
+  const mediaStyle = document.createElement('style');
+  mediaStyle.textContent = Rich.figureCss('.nb') + Rich.figureCss('.wn-cm-card');
+  shadow.appendChild(mediaStyle);
+
   const baseStyle = document.createElement('style');
   baseStyle.textContent = `
     .hidden:not(.webnote-sidebar) {
@@ -723,6 +768,7 @@ function injectUI() {
       <div class="db-sep"></div>
       ${direct('cursor', 'cursor', 'toolbar.cursor', ' active')}
       ${direct('highlight', 'highlighter', 'toolbar.highlight')}
+      ${direct('comment', 'comment', 'toolbar.comment')}
       ${splitButton('draw')}
       ${splitButton('sticker')}
       <div class="db-group-wrap" data-group="color">
@@ -868,7 +914,7 @@ function checkUrlJump() {
   }
 
   if (targetId) {
-    setTimeout(() => jumpToNote(targetId), 400);
+    setTimeout(() => { if (!Comments.jumpTo(targetId)) jumpToNote(targetId); }, 400);
   }
 }
 
@@ -973,11 +1019,16 @@ function noteHTML(note) {
   <div class="fmt-bar">
     <button class="fb-btn b-btn" data-i18n-title="note.bold"><b>B</b></button>
     <button class="fb-btn i-btn" data-i18n-title="note.italic"><i>I</i></button>
+    <button class="fb-btn u-btn" data-i18n-title="note.underline"><u>U</u></button>
+    <div class="fmt-split"></div>
+    <button class="fb-btn at-btn" data-i18n-title="media.attach">${ICONS.attach}</button>
+    <button class="fb-btn ss-btn" data-i18n-title="media.screenshot">${ICONS.camera}</button>
+    <button class="fb-btn dr-btn" data-i18n-title="media.draw">${ICONS.pen}</button>
     <div class="fmt-sep"></div>
     <button class="fb-btn tg-btn" data-i18n-title="note.tags">${ICONS.tags}</button>
   </div>
   <div class="nb-wrap">
-    <div class="nb" contenteditable="true" spellcheck="true">${note.content}</div>
+    <div class="nb" contenteditable="true" spellcheck="true">${Rich.sanitizeNoteHtml(note.content)}</div>
   </div>
   <div class="tags-row hidden">
     <div class="tags-chips">${chips}</div>
@@ -1029,6 +1080,43 @@ function positionNote(el, note) {
   }
 }
 
+// ── Media of notes ────────────────────────────────────────────────────────────
+// The files live once in storage key `media`; a note only holds a reference (see richtext.js). The file
+// is written before the note that uses it, so that no other tab ever finds a reference without a file.
+async function saveMedia(id, rec) {
+  const next = { ...media, [id]: { ...rec, at: Date.now() } };
+  try {
+    await store({ media: next });
+  } catch (_) {
+    throw new Rich.MediaError('noSpace');
+  }
+  media = next;
+}
+
+function mediaErrorText(err) {
+  if (err instanceof Rich.MediaError) {
+    if (err.code === 'tooLarge') return tr('media.tooLarge');
+    if (err.code === 'noSpace') return tr('media.noSpace');
+  }
+  return tr('media.unsupported');
+}
+
+// Drops the files that no note refers to any more. Files younger than a few minutes stay: another
+// tab may just have added one and not yet saved the note that holds it.
+const MEDIA_GRACE = 10 * 60 * 1000;
+function pruneMedia() {
+  const used = Rich.referencedIds([...notes.map(n => n.content), ...Comments.all().map(c => c.figures)]);
+  const next = {};
+  let dropped = false;
+  for (const [id, rec] of Object.entries(media)) {
+    if (used.has(id) || Date.now() - (rec.at || 0) < MEDIA_GRACE) next[id] = rec;
+    else dropped = true;
+  }
+  if (!dropped) return;
+  media = next;
+  store({ media });
+}
+
 // ── Events ────────────────────────────────────────────────────────────────────
 function bindEvents(el, note) {
   const q = s => el.querySelector(s);
@@ -1046,7 +1134,9 @@ function bindEvents(el, note) {
   // Body
   const nb = q('.nb');
   let savedRange = null;
-  nb.oninput = () => { note.content = nb.innerHTML; saveNotes(); };
+  // The body is saved without the data of its pictures: figures only keep a reference (see richtext.js).
+  const saveBody = () => { note.content = Rich.serialize(nb); saveNotes(); };
+  nb.oninput = saveBody;
 
   // ── Track selection robustly via selectionchange ──
   // ── Track selection (three event sources for maximum reliability) ──
@@ -1082,6 +1172,7 @@ function bindEvents(el, note) {
       let tag = 'span';
       if (type === 'bold') tag = 'strong';
       if (type === 'italic') tag = 'em';
+      if (type === 'underline') tag = 'u';
       const wrap = document.createElement(tag);
       if (type === 'color') wrap.style.color = value;
       if (type === 'highlight') wrap.style.background = value;
@@ -1094,8 +1185,7 @@ function bindEvents(el, note) {
         wrap.appendChild(frag);
         savedRange.insertNode(wrap);
       }
-      note.content = nb.innerHTML;
-      saveNotes();
+      saveBody();
     } catch (e) {
       console.error('[WebNote] applyFmt error:', e);
     }
@@ -1105,6 +1195,137 @@ function bindEvents(el, note) {
   // ── B / I: mousedown+preventDefault keeps focus+selection in contenteditable ──
   q('.b-btn').onmousedown = e => { e.preventDefault(); applyFmt('bold'); };
   q('.i-btn').onmousedown = e => { e.preventDefault(); applyFmt('italic'); };
+  q('.u-btn').onmousedown = e => { e.preventDefault(); applyFmt('underline'); };
+
+  // ── Pictures, GIFs, videos and drawings in the note ──
+  const mediaCtx = {
+    getSrc: (id) => media[id]?.src,
+    editable: true,
+    onChange: saveBody,
+    onEditDrawing: (fig) => openSketch(fig),
+  };
+  Rich.hydrate(nb, mediaCtx);
+
+  const pageSource = () => ({ url: location.href, title: document.title });
+  const noteSelection = () => shadow.getSelection ? shadow.getSelection() : window.getSelection();
+  // Where the caret is in the body right now (null when it is elsewhere): new media goes there.
+  const caretRange = () => {
+    const sel = noteSelection();
+    if (!sel || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    return nb.contains(r.commonAncestorContainer) ? r.cloneRange() : null;
+  };
+
+  function placeFigure(fig, range) {
+    // A caret inside another figure (its source line, say) means: right after that figure.
+    const inner = range && (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement)?.closest('figure.wn-media');
+    if (inner) { range = document.createRange(); range.setStartAfter(inner); range.collapse(true); }
+    if (range && nb.contains(range.commonAncestorContainer)) { range.collapse(false); range.insertNode(fig); }
+    else nb.appendChild(fig);
+    const next = fig.nextSibling;
+    if (!next || (next.nodeType === 1 && next.matches('figure.wn-media'))) { // keep a line to go on typing
+      const line = document.createElement('div');
+      line.appendChild(document.createElement('br'));
+      fig.after(line);
+    }
+  }
+
+  const initialWidth = () => Math.max(120, Math.min(360, nb.clientWidth - 36));
+
+  async function addFigure({ kind, src, source, range, width, figKind }) {
+    const id = Rich.newMediaId();
+    await saveMedia(id, { kind, src });
+    const fig = Rich.createFigure(document, { id, kind: figKind || kind, width: width || initialWidth(), source });
+    placeFigure(fig, range);
+    Rich.hydrateFigure(fig, mediaCtx);
+    saveBody();
+    return fig;
+  }
+
+  async function attachFiles(files, range, source) {
+    for (const file of files) {
+      try {
+        const prepared = await Rich.prepareFile(file);
+        await addFigure({ kind: prepared.kind, src: prepared.src, source, range });
+        range = null; // the next one follows at the end
+      } catch (err) {
+        showWnToast(mediaErrorText(err));
+      }
+    }
+  }
+
+  const mediaFiles = (list) => [...(list || [])].filter(f => /^(image|video)\//.test(f.type));
+
+  nb.addEventListener('paste', (e) => {
+    const files = mediaFiles(e.clipboardData?.files);
+    if (!files.length) return; // text and formatted text paste as usual
+    e.preventDefault();
+    attachFiles(files, caretRange(), pageSource());
+  });
+  nb.addEventListener('dragover', (e) => { if (mediaFiles(e.dataTransfer?.files).length || [...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+  nb.addEventListener('drop', (e) => {
+    const files = mediaFiles(e.dataTransfer?.files);
+    if (!files.length) return;
+    e.preventDefault();
+    const fromWeb = Rich.safeHref(e.dataTransfer.getData('text/uri-list').split('\n')[0] || '');
+    const source = fromWeb ? { url: fromWeb, title: '' } : pageSource();
+    attachFiles(files, caretRange(), source);
+  });
+
+  q('.at-btn').onmousedown = e => e.preventDefault(); // keep the caret where it is
+  q('.at-btn').onclick = () => {
+    const range = caretRange();
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm,video/ogg';
+    input.onchange = () => attachFiles(mediaFiles(input.files), range, pageSource());
+    input.click();
+  };
+
+  // Screenshot of the page straight into the note; its source is this page.
+  q('.ss-btn').onmousedown = e => e.preventDefault();
+  q('.ss-btn').onclick = () => {
+    const range = caretRange();
+    const source = pageSource();
+    startScreenshotMode({
+      hide: [el],
+      onCapture: async (dataUrl) => {
+        try {
+          const prepared = await Rich.prepareDataUrl(dataUrl);
+          await addFigure({ kind: prepared.kind, src: prepared.src, source, range });
+        } catch (err) {
+          showWnToast(mediaErrorText(err));
+        }
+      },
+    });
+  };
+
+  // Drawing: a new one, or going on with the drawing of a figure.
+  function openSketch(fig) {
+    const range = fig ? null : caretRange();
+    window.WebNoteDrawPad.open(shadow, {
+      src: fig ? media[fig.dataset.wnM]?.src : null,
+      onDone: async (dataUrl) => {
+        try {
+          if (fig) {
+            const id = Rich.newMediaId();
+            await saveMedia(id, { kind: 'image', src: dataUrl });
+            fig.dataset.wnM = id;
+            delete fig.dataset.hydrated;
+            Rich.hydrateFigure(fig, mediaCtx);
+            saveBody();
+          } else {
+            await addFigure({ kind: 'image', figKind: 'drawing', src: dataUrl, range });
+          }
+        } catch (err) {
+          showWnToast(mediaErrorText(err));
+        }
+      },
+    });
+  }
+  q('.dr-btn').onmousedown = e => e.preventDefault();
+  q('.dr-btn').onclick = () => openSketch(null);
 
   // ── Background Color (no selection needed) ──
   q('.c-btn').onclick = e => { e.stopPropagation(); closeDropdowns(); q('.nc-dp').classList.toggle('hidden'); };
@@ -1222,7 +1443,7 @@ function bindEvents(el, note) {
   // ── Delete ──
   q('.dl-btn').onclick = () => {
     notes = notes.filter(n => n.id !== note.id);
-    el.remove(); saveNotes(); updateSidebarList(); updateBadge();
+    el.remove(); saveNotes(); updateSidebarList(); updateBadge(); pruneMedia();
   };
 
   // ── Hide ──
@@ -1702,7 +1923,7 @@ function renderPageNotes() {
 // Every write of page data carries a stamp, so this tab can tell its own writes from those of others.
 const WRITER = Math.random().toString(36).slice(2);
 let writes = 0;
-function store(items) { persist({ ...items, lastWrite: { by: WRITER, n: ++writes } }); }
+function store(items) { return persist({ ...items, lastWrite: { by: WRITER, n: ++writes } }); }
 
 // URL rules are only written by the dashboard.
 function saveNotes() { store({ notes, sidebarSort, sidebarGroup }); }
@@ -2120,7 +2341,7 @@ function setupDrawingBoard(svg, bar) {
     const needsSurface = ['draw', 'rect', 'ellipse', 'line', 'eraser', 'arrow', 'blur'].includes(activeTool) || activeTool.startsWith('sticker-') || activeTool.startsWith('censor-');
     svg.style.pointerEvents = needsSurface ? 'all' : 'none';
     svg.style.userSelect = needsSurface ? 'none' : 'auto';
-    svg.style.cursor = (activeTool === 'cursor') ? 'default' : (activeTool === 'highlight' ? 'text' : 'crosshair');
+    svg.style.cursor = (activeTool === 'cursor') ? 'default' : (activeTool === 'highlight' || activeTool === 'comment' ? 'text' : 'crosshair');
   };
 
   bar.querySelectorAll('.db-tool[data-tool]:not(.db-main):not(.db-item)').forEach(btn => {
@@ -2306,6 +2527,15 @@ function setupDrawingBoard(svg, bar) {
     orient: toggleOrientation,
     hide: () => setToolbarHidden(true),
   };
+  // Shortcuts of the toolbar's functions. Pressing the key of the active tool again goes back to the cursor.
+  for (const a of Shortcuts.ACTIONS) {
+    if (a.tool) shortcutActions[a.id] = () => setTool(activeTool === a.tool && a.tool !== 'cursor' ? 'cursor' : a.tool);
+  }
+  Object.assign(shortcutActions, {
+    newNote: actions.new, notesList: actions.list, shot: actions.shot, full: actions.full, crop: actions.crop,
+    video: actions.video, minimize: actions.min, undo: performUndo, redo: performRedo,
+  });
+
   const run = (item, fromMenu) => {
     if (!item.tool) return actions[item.id]();
     setTool(item.tool);
@@ -2450,6 +2680,13 @@ function setupDrawingBoard(svg, bar) {
       bar.querySelector('#db-color-menu').style.color = activeColor;
       closeMenu(sw.closest('.db-group-wrap'));
     };
+  });
+
+  // Comment mode: a selected text opens the comment editor at once.
+  document.addEventListener('mouseup', (e) => {
+    if (activeTool !== 'comment' || e.composedPath().some(n => n.id === 'webnote-shadow-host')) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) Comments.add({ range: sel.getRangeAt(0).cloneRange(), target: e.target });
   });
 
   // Highlighting Mode: listen on document for selection
@@ -2674,8 +2911,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     const r = t.getBoundingClientRect();
     createNote({
       x: r.left + 10, y: r.top + 10,
-      content: msg.text || '',
+      content: escapeHtml(msg.text || ''),
     });
+  }
+  if (msg.action === 'ADD_COMMENT') {
+    Comments.add({ range: lastPageRange, target: lastTarget });
   }
   if (msg.action === 'ADD_HIGHLIGHT') {
     addHighlight(msg.text);
@@ -2736,7 +2976,7 @@ const urlWatch = setInterval(() => {
     lastUrl = location.href;
     if (updateActive() || !pageActive) return; // a URL rule may switch WebNote on or off here
     if (shadow) shadow.querySelectorAll('.webnote-sticky').forEach(n => n.remove());
-    renderPageNotes(); restoreHighlights(); renderDrawings(); updateBadge();
+    renderPageNotes(); restoreHighlights(); renderDrawings(); Comments.onUrlChange(); updateBadge();
   }
 }, 1000);
 
@@ -2748,6 +2988,8 @@ function suspend() {
   const host = document.querySelector('#webnote-shadow-host');
   if (host) host.style.display = 'none';
   document.querySelectorAll('.webnote-hl').forEach(s => s.replaceWith(...s.childNodes));
+  Comments.clearPage();
+  WebNotePrint.teardown();
   activeTool = 'cursor';
   try { chrome.runtime.sendMessage({ action: 'UPDATE_BADGE', count: 0 }).catch(() => { }); } catch (_) { }
 }
@@ -2756,6 +2998,25 @@ function resume() {
   if (shadow) shadow.querySelectorAll('.webnote-sticky').forEach(n => n.remove());
   init();
 }
+
+// ── Comments and printing ─────────────────────────────────────────────────────
+Comments.init({
+  getShadow: () => shadow,
+  tr,
+  normUrl,
+  save: (list) => { store({ comments: list }); pruneMedia(); },
+  getSrc: (id) => media[id]?.src,
+  saveMedia,
+  mediaError: (err) => showWnToast(mediaErrorText(err)),
+  isActive: () => pageActive && dataLoaded,
+});
+WebNotePrint.init({
+  tr,
+  getNotes: () => notes.filter(n => isUrlMatch(n, location.href) && !n.hidden),
+  getSrc: (id) => media[id]?.src,
+  isActive: () => pageActive && dataLoaded,
+  isEnabled: () => printAnnotations,
+});
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 function shouldBeActive() { return switchOn && !isExcludedUrl(location.href, rules.hiddenUrls); }
@@ -2817,6 +3078,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.extensionEnabled) switchOn = changes.extensionEnabled.newValue !== false;
   if (changes.notes) syncNotes(changes.notes.newValue || []);
   if (changes.highlights) syncHighlights(changes.highlights.newValue || []);
+  if (changes.media) media = changes.media.newValue || {};
+  if (changes.comments) Comments.sync(changes.comments.newValue || []);
+  if (changes.printAnnotations) printAnnotations = changes.printAnnotations.newValue !== false;
   if (changes.gifPick) gifPick = changes.gifPick.newValue || null;
   if (changes.gifs) gifs = changes.gifs.newValue || [];
   if (changes.drawings) drawings = changes.drawings.newValue || [];
@@ -2824,12 +3088,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.bubbleOpacity) bubbleOpacity = changes.bubbleOpacity.newValue ?? 80;
   if (changes.bubbleColor) bubbleColor = changes.bubbleColor.newValue || '#6366f1';
   if (changes.bubbleOpacity || changes.bubbleColor) applyBubbleStyle();
-  if (changes.toolbarShortcut) readShortcut(changes.toolbarShortcut.newValue);
+  if (changes.toolbarShortcut || changes.shortcuts) chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts);
   updateActive();
 });
 
 // ── Screenshot Module ───────────────────────────────────────────────────────
-function startScreenshotMode() {
+// With `onCapture` the picture is handed to that function (a note takes it) instead of going to the
+// clipboard or a file; `hide` lists elements that stay out of the picture.
+function startScreenshotMode(opts = {}) {
   const container = document.querySelector('#webnote-shadow-host');
   if (!container) return;
   const shadow = container.shadowRoot;
@@ -2866,6 +3132,10 @@ function startScreenshotMode() {
     <div class="wn-ss-target" style="display:none; position:absolute; border:2px solid #6366f1; background:rgba(99,102,241,0.2); pointer-events:none; z-index:2147483646;"></div>
   `;
 
+  if (opts.onCapture) { // no destination to choose
+    overlay.querySelectorAll('.wn-ss-dest').forEach(b => b.remove());
+    overlay.querySelector('.wn-ss-tools .db-sep')?.remove();
+  }
   shadow.appendChild(overlay);
 
   const tools = overlay.querySelectorAll('.wn-ss-tool[data-m]');
@@ -2994,6 +3264,7 @@ function startScreenshotMode() {
     if (drawBar) drawBar.classList.add('wn-hide-during-capture');
     if (sidebar) sidebar.classList.add('wn-hide-during-capture');
     if (recPill) recPill.classList.add('wn-hide-during-capture');
+    (opts.hide || []).forEach(e => e.classList.add('wn-hide-during-capture'));
 
     // Tiny delay to ensure overlay is gone from the screenshot
     setTimeout(() => {
@@ -3009,6 +3280,7 @@ function startScreenshotMode() {
         if (drawBar) drawBar.classList.remove('wn-hide-during-capture');
         if (sidebar) sidebar.classList.remove('wn-hide-during-capture');
         if (recPill) recPill.classList.remove('wn-hide-during-capture');
+        (opts.hide || []).forEach(e => e.classList.remove('wn-hide-during-capture'));
 
         if (!res || !res.dataUrl) {
           console.error('[WebNote] Capture failed or no dataUrl');
@@ -3021,6 +3293,7 @@ function startScreenshotMode() {
   }
 
   async function handleResult(dataUrl) {
+    if (opts.onCapture) { opts.onCapture(dataUrl); return; }
     if (dest === 'clipboard') {
       window.focus();
       try {

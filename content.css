@@ -405,6 +405,18 @@
   flex: 1;
 }
 
+.fmt-split {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: rgba(15, 23, 42, 0.12);
+}
+
+.fb-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
 /* ── Note Body ─────────────────────────────────────────────────────────────── */
 .nb-wrap {
   flex: 1;
@@ -1754,4 +1766,445 @@
   font-weight: 600;
   color: #4f46e5;
   background: #eef2ff;
-}
+}
+
+
+/* ── Comments on text and elements ────────────────────────────────────────── */
+/* The layer only groups the icons and the card; they are positioned on the viewport themselves. */
+.wn-cm-layer {
+  display: contents;
+}
+
+.wn-cm-marker {
+  position: fixed;
+  z-index: 9990;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: all;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.wn-cm-marker:hover,
+.wn-cm-marker:focus-visible {
+  filter: brightness(0.88);
+  transform: scale(1.14);
+  outline: none;
+}
+
+.wn-cm-marker.empty {
+  opacity: 0.6;
+}
+
+.wn-cm-frame {
+  position: fixed;
+  z-index: 9989;
+  box-sizing: border-box;
+  border: 2px dashed var(--wn-cm-color, #f59e0b);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--wn-cm-color, #f59e0b) 10%, transparent);
+  pointer-events: none;
+}
+
+.wn-cm-card {
+  position: fixed;
+  z-index: 9999;
+  display: none;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: 60vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  text-align: left;
+  pointer-events: all;
+}
+
+.wn-cm-quote {
+  margin-bottom: 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--wn-cm-color, #f59e0b);
+  color: #64748b;
+  font-size: 11px;
+  font-style: italic;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.wn-cm-body {
+  word-break: break-word;
+}
+
+.wn-cm-body ul {
+  margin: 2px 0;
+  padding-left: 20px;
+}
+
+.wn-cm-body code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.wn-cm-body a {
+  color: #4f46e5;
+}
+
+.wn-cm-empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.wn-cm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.wn-cm-date {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.wn-cm-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.wn-cm-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wn-cm-btn:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.wn-cm-btn.danger:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.wn-cm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.wn-cm-tool {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.wn-cm-tool:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.wn-cm-tool.mono {
+  font: 11px ui-monospace, Consolas, monospace;
+}
+
+.wn-cm-input {
+  width: 100%;
+  min-height: 84px;
+  box-sizing: border-box;
+  padding: 8px;
+  resize: vertical;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
+  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  outline: none;
+}
+
+.wn-cm-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.wn-cm-text-btn,
+.wn-pad-text {
+  padding: 5px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font: 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.wn-cm-text-btn:hover,
+.wn-pad-text:hover {
+  background: #f8fafc;
+}
+
+.wn-cm-text-btn.primary,
+.wn-pad-text.primary {
+  border-color: #6366f1;
+  background: #6366f1;
+  color: #fff;
+}
+
+.wn-cm-text-btn.primary:hover,
+.wn-pad-text.primary:hover {
+  background: #4f46e5;
+}
+
+/* ── Sketch pad for drawings in notes ─────────────────────────────────────── */
+.wn-pad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.wn-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 94vw;
+  max-height: 94vh;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.4);
+}
+
+.wn-pad-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.wn-pad-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wn-pad-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  cursor: pointer;
+}
+
+.wn-pad-swatch.active {
+  box-shadow: 0 0 0 2px #6366f1;
+}
+
+.wn-pad-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wn-pad-btn:hover {
+  background: #f1f5f9;
+}
+
+.wn-pad-btn.active {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.wn-pad-size span {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wn-pad-stage {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  line-height: 0;
+}
+
+.wn-pad-canvas {
+  display: block;
+  max-width: min(900px, 88vw);
+  max-height: 68vh;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.wn-pad-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.wn-cm-figs:empty {
+  display: none;
+}
+
+.wn-cm-figs {
+  margin-top: 6px;
+}
+
+.wn-cm-card .wn-media {
+  margin: 6px 0;
+}
+
+.wn-cm-body + .wn-cm-figs {
+  margin-top: 8px;
+}
+
+.wn-cm-pop-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.wn-cm-tool.open {
+  background: #eef2ff;
+}
+
+.wn-cm-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  width: max-content;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+}
+
+.wn-cm-pop[hidden] {
+  display: none;
+}
+
+.wn-cm-pop-sep {
+  height: 1px;
+  margin: 8px 0;
+  background: #e2e8f0;
+}
+
+.wn-cm-colors,
+.wn-cm-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wn-cm-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  cursor: pointer;
+}
+
+.wn-cm-swatch:hover,
+.wn-cm-ico:hover {
+  transform: scale(1.12);
+}
+
+.wn-cm-swatch.on,
+.wn-cm-ico.on,
+.wn-cm-custom.on {
+  box-shadow: 0 0 0 2px #1e293b;
+}
+
+.wn-cm-custom {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.wn-cm-custom::-webkit-color-swatch-wrapper { padding: 0; }
+.wn-cm-custom::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+.wn-cm-ico {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--wn-cm-color, #f59e0b);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  cursor: pointer;
+}

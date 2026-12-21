@@ -80,6 +80,16 @@
           </div>
           <div class="setting-item">
             <div class="setting-info">
+              <h4 data-i18n="dashboard.printAnnotations">Print notes and comments</h4>
+              <p data-i18n="dashboard.printAnnotationsDesc">When you print a page, add its comments and notes (with pictures and sources) after the page.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="set-print" role="switch" data-i18n-aria-label="dashboard.printAnnotations" aria-label="Print notes and comments">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
               <h4><label for="set-opacity" data-i18n="popup.iconOpacity">Icon opacity</label></h4>
               <p data-i18n="dashboard.iconOpacityDesc">How strongly the WebNote icon covers the page.</p>
             </div>
@@ -89,6 +99,11 @@
             </div>
           </div>
         </div>
+
+        <h3 class="group-title" data-i18n="dashboard.shortcuts">Keyboard shortcuts</h3>
+        <p class="group-note" data-i18n="dashboard.shortcutsDesc">Click a field, then press the keys.</p>
+        <div id="shortcut-list"></div>
+        <p><button type="button" id="shortcuts-reset" class="btn btn-secondary" data-i18n="dashboard.shortcutsReset">Reset all</button></p>
 
         <h3 class="group-title" data-i18n="dashboard.data">Backup and data</h3>
         <div class="setting-group">
@@ -153,6 +168,8 @@
     </main>
   </div>
   <script src="i18n.js"></script>
+  <script src="richtext.js"></script>
+  <script src="shortcuts.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

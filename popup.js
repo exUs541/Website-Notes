@@ -47,7 +47,7 @@ document.getElementById('add-note').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'effects.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'content.js']
       });
     } catch (_) { }
 
@@ -77,7 +77,7 @@ document.getElementById('toggle-toolbar').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'effects.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'content.js']
       });
     } catch (_) { }
 
