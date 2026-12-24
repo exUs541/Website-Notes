@@ -211,7 +211,7 @@
     if (id === 'sep') return icon('separator');
     const slot = Toolbar.SLOTS[id];
     if (slot.group) return el('span', { class: 'ico', html: Toolbar.itemIcon(Toolbar.pickedItem(slot.group, profile(), profile().picks[slot.group]), false) });
-    if (slot.color) return el('span', { class: 'ico swatch', style: `--c:${Toolbar.COLORS[0]}` });
+    if (slot.color) return el('span', { class: 'ico tb-swatch', style: `--c:${Toolbar.COLORS[0]}` });
     return el('span', { class: 'ico', html: ICONS[slot.icon] });
   }
 
@@ -231,8 +231,8 @@
       renderLayout();
     };
     box.replaceChildren(
-      ...free.map((id) => el('button', { type: 'button', class: 'chip', onclick: () => add(id), title: t('tbx.add') }, slotIcon(id), el('span', { text: t(Toolbar.SLOTS[id].name) }), icon('plus', 'chip-plus'))),
-      el('button', { type: 'button', class: 'chip', onclick: () => add('sep'), disabled: !layout.length }, icon('separator'), el('span', { text: t('tbx.divider') }), icon('plus', 'chip-plus')),
+      ...free.map((id) => el('button', { type: 'button', class: 'tb-chip', onclick: () => add(id), title: t('tbx.add') }, slotIcon(id), el('span', { text: t(Toolbar.SLOTS[id].name) }), icon('plus', 'chip-plus'))),
+      el('button', { type: 'button', class: 'tb-chip', onclick: () => add('sep'), disabled: !layout.length }, icon('separator'), el('span', { text: t('tbx.divider') }), icon('plus', 'chip-plus')),
     );
     if (!free.length) box.prepend(el('span', { class: 'muted', text: t('tbx.allAdded') }));
   }
@@ -336,7 +336,7 @@
     const cells = ['top-left', 'top-center', 'top-right', 'middle-left', null, 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'];
     const grid = el('div', { class: 'pos-grid', role: 'radiogroup', 'aria-label': t('tbx.position') },
       ...cells.map((c) => c ? el('button', { type: 'button', role: 'radio', 'aria-checked': String(p.position === c), class: `pos-cell${p.position === c ? ' on' : ''}`, title: t(`toolbarPos.${c}`), 'aria-label': t(`toolbarPos.${c}`), onclick: () => { set('position', c); renderLook(); } }) : el('span', { class: 'pos-mid', html: UI.toolbar })));
-    const last = el('button', { type: 'button', role: 'radio', 'aria-checked': String(p.position === 'last'), class: `chip${p.position === 'last' ? ' on' : ''}`, onclick: () => { set('position', 'last'); renderLook(); } }, icon('reset'), el('span', { text: t('toolbarPos.last') }));
+    const last = el('button', { type: 'button', role: 'radio', 'aria-checked': String(p.position === 'last'), class: `tb-chip${p.position === 'last' ? ' on' : ''}`, onclick: () => { set('position', 'last'); renderLook(); } }, icon('reset'), el('span', { text: t('toolbarPos.last') }));
 
     const orient = segmented(t('tbx.orientation'), [
       { id: 'last', icon: 'reset', label: t('tbx.ori.last'), title: t('toolbarOri.last') },
@@ -397,11 +397,11 @@
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNow(); } });
     input.addEventListener('paste', () => setTimeout(addNow, 0));
     const chips = x.sites.length
-      ? x.sites.map((s) => el('span', { class: 'chip site-chip' }, icon('site'), el('span', { text: s }), iconBtn('close', t('tbx.siteRemove', { site: s }), () => { x.sites = x.sites.filter((v) => v !== s); save(); renderSites(); }, { class: 'chip-x' })))
+      ? x.sites.map((s) => el('span', { class: 'tb-chip site-chip' }, icon('site'), el('span', { text: s }), iconBtn('close', t('tbx.siteRemove', { site: s }), () => { x.sites = x.sites.filter((v) => v !== s); save(); renderSites(); }, { class: 'chip-x' })))
       : [el('span', { class: 'muted', text: t('tbx.noSites') })];
     box.replaceChildren(
       el('p', { class: 'muted small', text: t('tbx.sitesHint') }),
-      el('div', { class: 'chips' }, ...chips),
+      el('div', { class: 'tb-chips' }, ...chips),
       el('div', { class: 'add-row' }, input, el('button', { type: 'button', class: 'btn btn-secondary', onclick: addNow }, icon('plus'), el('span', { text: t('tbx.siteAddButton') }))),
       msg,
     );
@@ -502,7 +502,7 @@
             segmented(t('tbx.preview'), [{ id: 'h', icon: 'horizontal', label: t('tbx.ori.horizontal') }, { id: 'v', icon: 'vertical', label: t('tbx.ori.vertical') }], vertical ? 'v' : 'h', (id) => { vertical = id === 'v'; build(); renderAll(); }),
             el('button', { type: 'button', class: 'btn btn-secondary', onclick: resetLayout }, icon('reset'), el('span', { text: t('tbx.resetLayout') })))),
         el('div', { id: 'tb-stage', class: 'tb-stage' }),
-        el('h4', { class: 'sub', text: t('tbx.add') }), el('div', { id: 'tb-palette', class: 'chips' }),
+        el('h4', { class: 'sub', text: t('tbx.add') }), el('div', { id: 'tb-palette', class: 'tb-chips' }),
         el('h4', { class: 'sub', text: t('tbx.detail') }), el('div', { id: 'tb-detail', class: 'tb-detail' }))),
       panel('tb-look-panel', t('tbx.lookTitle'), 'settings', el('div', { id: 'tb-look', class: 'setting-group' })),
       panel('tb-sites-panel', t('tbx.sitesTitle'), 'globe', el('div', { id: 'tb-sites' })),
