@@ -21,7 +21,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["i18n.js", "effects.js", "richtext.js", "comments.js", "print.js", "drawpad.js", "shortcuts.js", "content.js"]
+      "js": ["i18n.js", "categories.js", "effects.js", "richtext.js", "comments.js", "print.js", "drawpad.js", "shortcuts.js", "content.js"]
     }
   ],
   "action": {

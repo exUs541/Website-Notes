@@ -488,6 +488,35 @@
   width: 100px;
 }
 
+/* Category of a note */
+.cat-sel {
+  max-width: 130px;
+  padding: 2px 6px;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 100px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cat-sel[hidden] {
+  display: none;
+}
+
+.sb-cat {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  border-left: 3px solid var(--cat, #64748b);
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-right: 4px;
+}
+
 /* ── Toolbar (Drawbar) ────────────────────────────────────────────────────── */
 .webnote-drawbar {
   position: fixed;
