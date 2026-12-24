@@ -66,6 +66,11 @@ const checks = [
   ['Dashboard has a collapsible sidebar, the toolbar editor and the shortcuts page', fs.readFileSync('dashboard.html', 'utf8').includes('id="tb-root"') && fs.readFileSync('dashboard.html', 'utf8').includes('id="settings-shortcuts"') && fs.readFileSync('dashboard.js', 'utf8').includes('dashboardUi') && fs.existsSync('toolbar-editor.js') && fs.existsSync('icons.js')],
   ['unlimitedStorage Permission (pictures and videos in notes)', mf.includes('"unlimitedStorage"')],
 
+  // Categories
+  ['categories.js loads before content.js and in the dashboard', /"i18n\.js", "categories\.js"/.test(mf) && fs.readFileSync('dashboard.html', 'utf8').includes('src="categories.js"')],
+  ['Notes can be assigned to a category on the page and grouped by it', code.includes("sidebarGroup === 'category'") && code.includes("q('.cat-sel').onchange") && code.includes('syncCategories')],
+  ['Dashboard filters, groups and manages categories, and backs them up', fs.readFileSync('dashboard.js', 'utf8').includes('function deleteCategory') && fs.readFileSync('dashboard.js', 'utf8').includes("categoryFilter") && fs.readFileSync('dashboard.js', 'utf8').includes('categories: Cats.sanitize(data.categories)')],
+
   // Manifest
   ['Popup version placeholder matches the manifest',        fs.readFileSync('popup.html', 'utf8').includes(`>v${JSON.parse(mf).version}<`)],
   ['contextMenus Permission',                                   mf.includes('"contextMenus"')],

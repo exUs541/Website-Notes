@@ -45,8 +45,23 @@
         <div class="header-row">
           <h2 data-i18n="dashboard.notes">Notes</h2>
           <div class="actions">
+            <select id="group-notes" aria-label="Show notes" data-i18n-aria-label="dashboard.groupLabel" data-i18n-title="dashboard.groupLabel">
+              <option value="flat" data-i18n="dashboard.groupFlat">As one list</option>
+              <option value="category" data-i18n="dashboard.groupByCategory">Grouped by category</option>
+            </select>
             <input type="search" id="search-notes" placeholder="Search notes" aria-label="Search notes" data-i18n-placeholder="dashboard.searchNotes" data-i18n-aria-label="dashboard.searchNotes">
           </div>
+        </div>
+        <div class="category-bar" id="category-bar" role="group" aria-label="Categories" data-i18n-aria-label="dashboard.categories"></div>
+        <div class="category-manager" id="category-manager" hidden>
+          <p class="group-note" data-i18n="dashboard.categoriesIntro">Sort your notes into groups. A note belongs to one category; tags can still be added freely.</p>
+          <ul class="category-list" id="category-list"></ul>
+          <p id="categories-empty" class="empty" data-i18n="dashboard.categoriesEmpty" hidden>No categories yet. Add one above to sort your notes into groups.</p>
+          <div class="rule-input">
+            <input type="text" id="new-category" maxlength="40" placeholder="New category name" aria-label="New category name" data-i18n-placeholder="dashboard.categoryNew" data-i18n-aria-label="dashboard.categoryNew" spellcheck="false">
+            <button type="button" id="add-category" class="btn btn-primary" data-i18n="dashboard.categoryAdd">Add category</button>
+          </div>
+          <p id="category-msg" class="category-msg" role="status" hidden></p>
         </div>
         <p id="notes-empty" class="empty" hidden></p>
         <div id="notes-grid" class="notes-grid">
@@ -154,6 +169,7 @@
     </main>
   </div>
   <script src="i18n.js"></script>
+  <script src="categories.js"></script>
   <script src="effects.js"></script>
   <script src="icons.js"></script>
   <script src="richtext.js"></script>

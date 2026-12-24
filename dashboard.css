@@ -101,6 +101,7 @@ input[type="text"], input[type="search"], select {
 }
 input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 #search-notes { width: 220px; }
+#group-notes { max-width: 200px; }
 
 .btn { padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
@@ -132,6 +133,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .jump-btn:hover { text-decoration: underline; }
 .delete-btn { padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .delete-btn:hover { background: var(--danger-soft); color: var(--danger); }
+.delete-btn.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 5px; }
 
 /* ── URL rules ────────────────────────────────────────── */
 .rule-input { display: flex; gap: 8px; margin: 16px 0; max-width: 560px; }
@@ -178,6 +180,37 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 
 /* The page stays hidden until the saved language is applied, so it never flashes in the wrong one. */
 .i18n-loading body { visibility: hidden; }
+
+/* ── Categories ───────────────────────────────────────── */
+.category-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 20px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; max-width: 220px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.chip:hover { background: var(--hover); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .count { color: var(--muted); font-size: 12px; font-weight: 600; }
+.chip .dot, .cat-dot { flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--cat, var(--muted)); }
+.chip-manage { margin-left: auto; border-style: dashed; color: var(--muted); }
+.chip-manage[aria-expanded="true"] { border-style: solid; color: var(--text); }
+
+.category-manager { max-width: 620px; margin: -4px 0 24px; padding: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.category-manager .group-note { margin: 0 0 12px; color: var(--muted); }
+.category-manager .rule-input { margin: 12px 0 0; max-width: none; }
+.category-list { margin: 0; padding: 0; list-style: none; }
+.category-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.category-row input[type="text"] { flex: 1; min-width: 0; }
+.swatches { display: flex; gap: 4px; }
+.swatch { width: 18px; height: 18px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--cat); cursor: pointer; }
+.swatch[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+.category-msg { margin: 8px 0 0; color: var(--danger); font-size: 13px; }
+
+.group-heading { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 12px 0 -4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 650; }
+.group-heading:first-child { margin-top: 0; }
+.group-heading .count { color: var(--muted); font-weight: 600; }
+
+.note-card.has-category { box-shadow: inset 0 3px 0 var(--cat); }
+.note-card .title-row { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.note-card .title-row .title { flex: 1; min-width: 0; }
+.dash-category-select { max-width: 112px; padding: 2px 6px; border-radius: 6px; font-size: 12px; color: var(--muted); cursor: pointer; text-overflow: ellipsis; }
 
 /* ── Icons ───────────────────────────────────────────── */
 .ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }

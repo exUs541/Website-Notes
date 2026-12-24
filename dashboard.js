@@ -2,23 +2,32 @@ const I18n = window.WebNoteI18n;
 const t = I18n.t;
 
 const Rich = window.WebNoteRich;
+const byId = (id) => document.getElementById(id);
+
+// Trash can icon for delete buttons (fixed markup, no user data); the button carries the text as label and tooltip.
+const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
+const Cats = window.WebNoteCategories;
 const Toolbar = window.WebNoteToolbar;
 const ToolbarEditor = window.WebNoteToolbarEditor;
 const ICONS = window.WebNoteIcons;
 const UI = window.WebNoteUI;
 let notes = [];
+let categories = []; // [{ id, name, color }], see categories.js
+let categoryFilter = 'all'; // 'all', 'none' (no category) or a category id
 let media = {}; // files of the pictures, GIFs, videos and drawings in notes (storage key `media`)
 let rules = { hiddenUrls: [] };
 
 async function loadData() {
-  const data = await chrome.storage.local.get(['notes', 'rules', 'media']);
+  const data = await chrome.storage.local.get(['notes', 'rules', 'media', 'categories']);
   notes = data.notes || [];
+  categories = Cats.sanitize(data.categories);
   media = data.media || {};
   rules = data.rules || { hiddenUrls: [] };
   renderAll();
 }
 
 function renderAll() {
+  renderCategories();
   renderNotes();
   renderRules();
 }
@@ -169,19 +178,53 @@ function sanitizeHtml(html) {
 const plainText = (html) => new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent;
 const tagsOf = (note) => (Array.isArray(note.tags) ? note.tags.map(String) : []);
 
+// A note's category, or null (none set, or its category was deleted).
+const categoryOf = (note) => Cats.of(categories, note);
+
 function renderNotes() {
   const grid = document.getElementById('notes-grid');
   const query = document.getElementById('search-notes').value.toLowerCase();
   grid.innerHTML = '';
 
-  const filtered = notes.filter(n => [n.title || '', plainText(n.content), n.url || '', ...tagsOf(n).map(tag => `#${tag}`)]
-    .join('\n').toLowerCase().includes(query));
+  const filtered = notes.filter(n => {
+    const cat = categoryOf(n);
+    if (categoryFilter === 'none' ? cat : (categoryFilter !== 'all' && cat?.id !== categoryFilter)) return false;
+    return [n.title || '', plainText(n.content), n.url || '', cat?.name || '', ...tagsOf(n).map(tag => `#${tag}`)]
+      .join('\n').toLowerCase().includes(query);
+  });
 
   const empty = document.getElementById('notes-empty');
   empty.hidden = filtered.length > 0;
   empty.textContent = t(notes.length ? 'dashboard.noMatches' : 'dashboard.emptyNotes');
 
-  filtered.forEach(note => {
+  if (byId('group-notes').value === 'category' && categoryFilter === 'all' && categories.length) {
+    const sections = [...categories, null].map(cat => ({ cat, items: filtered.filter(n => (categoryOf(n)?.id ?? null) === (cat?.id ?? null)) }));
+    for (const { cat, items } of sections) {
+      if (!items.length) continue;
+      grid.appendChild(groupHeading(cat, items.length));
+      items.forEach(note => grid.appendChild(noteCard(note)));
+    }
+  } else {
+    filtered.forEach(note => grid.appendChild(noteCard(note)));
+  }
+}
+
+function groupHeading(cat, count) {
+  const heading = document.createElement('h3');
+  heading.className = 'group-heading';
+  if (cat) heading.style.setProperty('--cat', cat.color);
+  const dot = document.createElement('span');
+  dot.className = 'cat-dot';
+  const name = document.createElement('span');
+  name.textContent = cat ? cat.name : t('dashboard.categoryNone');
+  const num = document.createElement('span');
+  num.className = 'count';
+  num.textContent = count;
+  heading.append(dot, name, num);
+  return heading;
+}
+
+function noteCard(note) {
     const card = document.createElement('div');
     card.className = 'note-card';
     const hiddenBadge = note.hidden ? ` <span class="hidden-badge">${escapeHtml(t('dashboard.hidden'))}</span>` : '';
@@ -191,9 +234,18 @@ function renderNotes() {
 
     const title = String(note.title || t('note.untitled'));
     const tags = tagsOf(note).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('');
+    const cat = categoryOf(note);
+    if (cat) { card.classList.add('has-category'); card.style.setProperty('--cat', cat.color); }
+    const categorySelect = categories.length ? `
+        <select class="dash-category-select" aria-label="${escapeHtml(t('dashboard.categoryLabel'))}" title="${escapeHtml(t('dashboard.categoryLabel'))}">
+          <option value="">${escapeHtml(t('dashboard.categoryOption'))}</option>
+          ${categories.map(c => `<option value="${escapeHtml(c.id)}"${c.id === cat?.id ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+        </select>` : '';
 
     card.innerHTML = `
-      <h3 class="title" title="${escapeHtml(title)}">${escapeHtml(title)}</h3>
+      <div class="title-row">
+        <h3 class="title" title="${escapeHtml(title)}">${escapeHtml(title)}</h3>${categorySelect}
+      </div>
       <div class="meta">
         <a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('dashboard.openAndJump'))}">${escapeHtml(note.url)}</a>
         ${hiddenBadge}
@@ -207,10 +259,22 @@ function renderNotes() {
           <option value="domain" ${scope === 'domain' ? 'selected' : ''}>${escapeHtml(t('dashboard.scopeDomain'))}</option>
         </select>
         <a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" class="jump-btn" title="${escapeHtml(t('dashboard.jumpTitle'))}">${escapeHtml(t('dashboard.jumpToNote'))}</a>
-        <button class="delete-btn">${escapeHtml(t('common.delete'))}</button>
+        <button class="delete-btn icon-btn" aria-label="${escapeHtml(t('common.delete'))}" title="${escapeHtml(t('common.delete'))}">${TRASH_ICON}</button>
       </div>
     `;
     card.querySelector('.delete-btn').onclick = () => deleteNote(note.id);
+
+    const catSel = card.querySelector('.dash-category-select');
+    if (catSel) {
+      catSel.onchange = async (e) => {
+        const current = notes.find(n => n.id === note.id);
+        if (!current) return;
+        if (e.target.value) current.category = e.target.value; else delete current.category;
+        await store({ notes });
+        renderCategories(); // the counts changed
+        renderNotes();
+      };
+    }
 
     const scopeSel = card.querySelector('.dash-scope-select');
     scopeSel.onchange = async (e) => {
@@ -235,11 +299,11 @@ function renderNotes() {
       await store({ notes });
     };
 
-    grid.appendChild(card);
-  });
+    return card;
 }
 
 document.getElementById('search-notes').oninput = renderNotes;
+byId('group-notes').onchange = renderNotes;
 
 async function deleteNote(id) {
   if (!confirm(t('dashboard.deleteNoteConfirm'))) return;
@@ -247,6 +311,154 @@ async function deleteNote(id) {
   await store({ notes });
   renderNotes();
 }
+
+// ── Categories ───────────────────────────────────────────────────────────
+// The bar above the notes filters by category; "Manage categories" adds, renames, recolors and
+// deletes them. Names are always set as text, never as markup.
+let managing = false;
+
+function renderCategories() {
+  if (categoryFilter !== 'all' && categoryFilter !== 'none' && !Cats.find(categories, categoryFilter)) categoryFilter = 'all';
+  const bar = byId('category-bar');
+  bar.replaceChildren();
+
+  const counts = new Map();
+  let uncategorized = 0;
+  for (const n of notes) {
+    const cat = categoryOf(n);
+    if (cat) counts.set(cat.id, (counts.get(cat.id) || 0) + 1); else uncategorized++;
+  }
+
+  const chip = (value, label, count, color) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.setAttribute('aria-pressed', String(categoryFilter === value));
+    if (color) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      btn.style.setProperty('--cat', color);
+      btn.appendChild(dot);
+    }
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = label;
+    const num = document.createElement('span');
+    num.className = 'count';
+    num.textContent = count;
+    btn.append(name, num);
+    btn.onclick = () => { categoryFilter = value; renderCategories(); renderNotes(); };
+    bar.appendChild(btn);
+  };
+
+  if (categories.length) {
+    chip('all', t('dashboard.categoryAll'), notes.length);
+    categories.forEach(c => chip(c.id, c.name, counts.get(c.id) || 0, c.color));
+    chip('none', t('dashboard.categoryNone'), uncategorized);
+  }
+
+  const manage = document.createElement('button');
+  manage.type = 'button';
+  manage.className = 'chip chip-manage';
+  manage.setAttribute('aria-expanded', String(managing));
+  manage.setAttribute('aria-controls', 'category-manager');
+  manage.textContent = t('dashboard.manageCategories');
+  manage.onclick = () => { managing = !managing; renderCategories(); };
+  bar.appendChild(manage);
+
+  byId('category-manager').hidden = !managing;
+  byId('group-notes').hidden = !categories.length;
+  if (managing) renderCategoryManager();
+}
+
+function showCategoryMessage(text) {
+  const el = byId('category-msg');
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+
+async function saveCategories() {
+  await store({ categories, notes });
+  renderCategories();
+  renderNotes();
+}
+
+function renderCategoryManager() {
+  const list = byId('category-list');
+  list.replaceChildren();
+  byId('categories-empty').hidden = categories.length > 0;
+  byId('add-category').disabled = categories.length >= Cats.MAX_COUNT;
+
+  for (const cat of categories) {
+    const row = document.createElement('li');
+    row.className = 'category-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = cat.name;
+    input.maxLength = Cats.MAX_NAME;
+    input.spellcheck = false;
+    input.setAttribute('aria-label', t('dashboard.categoryName'));
+    input.onchange = async () => {
+      const name = Cats.cleanName(input.value);
+      if (!name || name === cat.name) { input.value = cat.name; return; }
+      if (Cats.nameTaken(categories, name, cat.id)) { input.value = cat.name; showCategoryMessage(t('dashboard.categoryExists')); return; }
+      showCategoryMessage('');
+      cat.name = name;
+      await saveCategories();
+    };
+    input.onkeydown = (e) => { if (e.key === 'Enter') input.blur(); };
+
+    const swatches = document.createElement('div');
+    swatches.className = 'swatches';
+    for (const color of Cats.PALETTE) {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'swatch';
+      sw.style.setProperty('--cat', color);
+      sw.setAttribute('aria-pressed', String(cat.color === color));
+      sw.setAttribute('aria-label', t('dashboard.categoryColor', { name: cat.name }));
+      sw.title = color;
+      sw.onclick = async () => { cat.color = color; await saveCategories(); };
+      swatches.appendChild(sw);
+    }
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'delete-btn icon-btn';
+    remove.innerHTML = TRASH_ICON;
+    remove.title = t('common.delete');
+    remove.setAttribute('aria-label', t('dashboard.categoryDelete', { name: cat.name }));
+    remove.onclick = () => deleteCategory(cat);
+
+    row.append(input, swatches, remove);
+    list.appendChild(row);
+  }
+}
+
+async function addCategory() {
+  const input = byId('new-category');
+  const name = Cats.cleanName(input.value);
+  if (!name) return;
+  if (categories.length >= Cats.MAX_COUNT) { showCategoryMessage(t('dashboard.categoryLimit', { n: Cats.MAX_COUNT })); return; }
+  if (Cats.nameTaken(categories, name)) { showCategoryMessage(t('dashboard.categoryExists')); return; }
+  showCategoryMessage('');
+  categories.push({ id: Cats.makeId(), name, color: Cats.nextColor(categories) });
+  input.value = '';
+  await saveCategories();
+  input.focus();
+}
+
+async function deleteCategory(cat) {
+  const used = notes.filter(n => n.category === cat.id);
+  if (!confirm(t('dashboard.categoryDeleteConfirm', { name: cat.name, n: used.length }))) return;
+  categories = categories.filter(c => c.id !== cat.id);
+  used.forEach(n => { delete n.category; });
+  await saveCategories();
+}
+
+byId('add-category').onclick = addCategory;
+byId('new-category').addEventListener('keydown', (e) => { if (e.key === 'Enter') addCategory(); });
 
 // Rules Render
 // (Event listeners instead of inline onclick="": extension pages forbid inline handlers
@@ -293,7 +505,6 @@ document.getElementById('add-rule').onclick = addRule;
 document.getElementById('new-rule').addEventListener('keydown', (e) => { if (e.key === 'Enter') addRule(); });
 
 // ── Settings ─────────────────────────────────────────────────────────────
-const byId = (id) => document.getElementById(id);
 
 async function renderSettings() {
   const s = await chrome.storage.local.get(['extensionEnabled', 'autoShowFAB', 'printAnnotations']);
@@ -414,7 +625,7 @@ const DRAWING_TYPES = /^(path|rect|ellipse|line|arrow|sticker|media|blur|censor-
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 byId('export-btn').onclick = async () => {
-  const data = await chrome.storage.local.get([...DATA_KEYS, 'media', 'rules']);
+  const data = await chrome.storage.local.get([...DATA_KEYS, 'media', 'rules', 'categories']);
   const backup = {
     app: 'WebNote',
     version: chrome.runtime.getManifest().version,
@@ -426,6 +637,7 @@ byId('export-btn').onclick = async () => {
     gifs: data.gifs || [], // the pictures of GIF stickers
     media: data.media || {}, // pictures, GIFs, videos and drawings inside notes
     rules: data.rules || { hiddenUrls: [] },
+    categories: Cats.sanitize(data.categories),
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
@@ -450,6 +662,7 @@ function readBackup(text) {
     if (!(isObject(data.rules) && Array.isArray(data.rules.hiddenUrls))) throw new Error('rules are malformed');
     parts.rules = { ...data.rules, hiddenUrls: data.rules.hiddenUrls.map(String) };
   }
+  if (data.categories !== undefined) parts.categories = Cats.sanitize(data.categories); // older exports have none
   if (!Object.keys(parts).length) throw new Error('nothing to import');
   if (parts.notes) {
     parts.notes = parts.notes.map((n) => ({
@@ -458,6 +671,7 @@ function readBackup(text) {
       title: String(n.title ?? ''),
       content: sanitizeHtml(n.content),
       tags: tagsOf(n),
+      category: typeof n.category === 'string' && n.category ? n.category : undefined,
     }));
   }
   if (parts.comments) {
@@ -483,6 +697,7 @@ function describe(parts) {
   if (parts.comments) lines.push(t('dashboard.partComments', { n: parts.comments.length }));
   if (parts.highlights) lines.push(t('dashboard.partHighlights', { n: parts.highlights.length }));
   if (parts.drawings) lines.push(t('dashboard.partDrawings', { n: parts.drawings.length }));
+  if (parts.categories) lines.push(t('dashboard.partCategories', { n: parts.categories.length }));
   if (parts.rules) lines.push(t('dashboard.partRules', { n: parts.rules.hiddenUrls.length }));
   return lines.join('\n');
 }
@@ -497,6 +712,7 @@ byId('import-file').onchange = async (e) => {
     if (!confirm(`${t('dashboard.restoreConfirm')}\n\n${describe(parts)}`)) return;
     if (parts.notes) notes = parts.notes;
     if (parts.rules) rules = parts.rules;
+    if (parts.categories) categories = parts.categories;
     await store(parts);
     renderAll();
     alert(t('dashboard.importOk'));
@@ -538,7 +754,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.notes) notes = changes.notes.newValue || [];
   if (changes.media) media = changes.media.newValue || {};
   if (changes.rules) rules = changes.rules.newValue || { hiddenUrls: [] };
-  if (changes.notes || changes.rules) refresh();
+  if (changes.categories) categories = Cats.sanitize(changes.categories.newValue);
+  if (changes.notes || changes.rules || changes.categories) refresh();
 });
 
 // A language picked here or in the popup is applied straight away.
