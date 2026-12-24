@@ -15,6 +15,7 @@
   // Rich text and media of notes (richtext.js), comments (comments.js), printing (print.js), sketch pad (drawpad.js).
   const Rich = window.WebNoteRich;
   const Comments = window.WebNoteComments;
+  const Cats = window.WebNoteCategories; // note categories (categories.js)
 const WebNotePrint = window.WebNotePrint;
 
 const ICONS = {
@@ -83,6 +84,7 @@ const ICONS = {
 let notes = [];
 let highlights = [];
 let rules = { hiddenUrls: [] };
+let categories = []; // [{ id, name, color }] the user's note categories (storage key `categories`)
 let shadow = null;
 let sidebarSort = 'date-desc';
 let sidebarGroup = 'none';
@@ -370,7 +372,8 @@ function migrateNote(note) {
 async function init() {
   try {
     await I18n.init(); // the language must be known before any text is built
-    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'comments', 'media', 'printAnnotations']);
+    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'comments', 'media', 'printAnnotations', 'categories']);
+    categories = Cats.sanitize(data.categories);
     notes = (data.notes || []).map(migrateNote);
     highlights = data.highlights || [];
     rules = data.rules || { hiddenUrls: [] };
@@ -825,6 +828,7 @@ function injectUI() {
         <select class="sb-group-sel" data-i18n-title="sidebar.groupBy">
           <option value="none" data-i18n="sidebar.groupNone"></option>
           <option value="tags" data-i18n="sidebar.groupTags"></option>
+          <option value="category" data-i18n="sidebar.groupCategory"></option>
           <option value="month" data-i18n="sidebar.groupMonth"></option>
         </select>
       </div>
@@ -1025,12 +1029,13 @@ function noteHTML(note) {
     <button class="fb-btn ss-btn" data-i18n-title="media.screenshot">${ICONS.camera}</button>
     <button class="fb-btn dr-btn" data-i18n-title="media.draw">${ICONS.pen}</button>
     <div class="fmt-sep"></div>
-    <button class="fb-btn tg-btn" data-i18n-title="note.tags">${ICONS.tags}</button>
+    <button class="fb-btn tg-btn" data-i18n-title="note.tagsAndCategory">${ICONS.tags}</button>
   </div>
   <div class="nb-wrap">
     <div class="nb" contenteditable="true" spellcheck="true">${Rich.sanitizeNoteHtml(note.content)}</div>
   </div>
   <div class="tags-row hidden">
+    <select class="cat-sel" data-i18n-title="note.category" hidden></select>
     <div class="tags-chips">${chips}</div>
     <input class="tag-inp" data-i18n-placeholder="note.tagPlaceholder" type="text">
   </div>
@@ -1051,6 +1056,18 @@ function updateNoteTexts(el, note) {
 
   const expand = el.querySelector('.ex-btn');
   if (expand) expand.title = tr(note._expanded ? 'note.restoreSize' : 'note.expand');
+
+  fillCategorySelect(el, note);
+}
+
+// The category picker of a note (inside the tags row). Hidden until the user has made a category in the dashboard.
+function fillCategorySelect(el, note) {
+  const sel = el.querySelector('.cat-sel');
+  if (!sel) return;
+  sel.hidden = !categories.length;
+  sel.replaceChildren(new Option(tr('note.noCategory'), ''), ...categories.map(c => new Option(c.name, c.id)));
+  sel.value = Cats.of(categories, note)?.id || '';
+  sel.title = tr('note.category');
 }
 
 function applyStyle(el, note) {
@@ -1361,6 +1378,13 @@ function bindEvents(el, note) {
     updateSidebarList();
     renderPageNotes();
   });
+
+  // ── Category ──
+  q('.cat-sel').onchange = e => {
+    if (e.target.value) note.category = e.target.value; else delete note.category;
+    saveNotes();
+    updateSidebarList(shadow.querySelector('.sb-search')?.value || '');
+  };
 
   // ── Tags ──
   q('.tg-btn').onclick = e => { e.stopPropagation(); q('.tags-row').classList.toggle('hidden'); };
@@ -1753,7 +1777,8 @@ function updateSidebarList(query = '') {
     !q ||
     n.title.toLowerCase().includes(q) ||
     n.content.replace(/<[^>]+>/g, '').toLowerCase().includes(q) ||
-    n.tags.some(t => t.toLowerCase().includes(q))
+    n.tags.some(t => t.toLowerCase().includes(q)) ||
+    (Cats.of(categories, n)?.name || '').toLowerCase().includes(q)
   ));
 
   if (!visible.length) {
@@ -1773,7 +1798,7 @@ function updateSidebarList(query = '') {
   }
 
   // 2. Group
-  let groups = {};
+  let groups = Object.create(null); // no prototype: a category may be named anything
   if (sidebarGroup === 'none') {
     groups[tr('sidebar.groupAll')] = visible;
   } else if (sidebarGroup === 'tags') {
@@ -1790,6 +1815,14 @@ function updateSidebarList(query = '') {
         });
       }
     });
+  } else if (sidebarGroup === 'category') {
+    // One group per category in the dashboard's order; notes without one come last.
+    categories.forEach(c => {
+      const inCat = visible.filter(n => Cats.of(categories, n)?.id === c.id);
+      if (inCat.length) groups[c.name] = inCat;
+    });
+    const none = visible.filter(n => !Cats.of(categories, n));
+    if (none.length) groups[tr('sidebar.groupNoCategory')] = none;
   } else if (sidebarGroup === 'month') {
     const formatter = new Intl.DateTimeFormat(I18n.locale, { month: 'long', year: 'numeric' });
     visible.forEach(n => {
@@ -1843,6 +1876,8 @@ function updateSidebarList(query = '') {
       const tags = note.tags.map(t => `<span class="sb-tag">#${escapeHtml(t)}</span>`).join(' ');
       const plain = new DOMParser().parseFromString(String(note.content || ''), 'text/html').body.textContent;
       const preview = escapeHtml(plain.substring(0, 50) || tr('sidebar.empty'));
+      const cat = Cats.of(categories, note);
+      const catBadge = cat ? `<span class="sb-cat" style="--cat:${escapeHtml(cat.color)}">${escapeHtml(cat.name)}</span>` : '';
       const cbg = note.color ? `background:${note.color}33;border-left:3px solid ${note.color};` : '';
       
       const actionHtml = note.hidden
@@ -1860,7 +1895,7 @@ function updateSidebarList(query = '') {
           <div class="sb-item-action del" title="${trh('common.delete')}">${ICONS.trash}</div>
         </div>
         <div class="sb-item-title" style="${cbg}">${note.pinned ? ICONS.pinned : ICONS.pin} ${titleLabel}</div>
-        ${tags ? `<div class="sb-item-tags">${tags}</div>` : ''}
+        ${tags || catBadge ? `<div class="sb-item-tags">${catBadge}${tags}</div>` : ''}
         <div class="sb-item-preview">${preview}…</div>`;
 
       item.onclick = (e) => {
@@ -3064,6 +3099,16 @@ function syncNotes(next) {
   updateBadge();
 }
 
+function syncCategories(next) {
+  categories = Cats.sanitize(next);
+  if (!shadow || !pageActive) return;
+  shadow.querySelectorAll('.webnote-sticky').forEach(el => {
+    const note = notes.find(n => `note-${n.id}` === el.id);
+    if (note) fillCategorySelect(el, note);
+  });
+  updateSidebarList(shadow.querySelector('.sb-search')?.value || '');
+}
+
 function syncHighlights(next) {
   highlights = next;
   if (!shadow || !pageActive) return;
@@ -3075,6 +3120,7 @@ function syncHighlights(next) {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || changes.lastWrite?.newValue?.by === WRITER) return;
   if (changes.rules) rules = changes.rules.newValue || { hiddenUrls: [] };
+  if (changes.categories) syncCategories(changes.categories.newValue);
   if (changes.extensionEnabled) switchOn = changes.extensionEnabled.newValue !== false;
   if (changes.notes) syncNotes(changes.notes.newValue || []);
   if (changes.highlights) syncHighlights(changes.highlights.newValue || []);

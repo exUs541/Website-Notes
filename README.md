@@ -17,6 +17,7 @@
 ## Features
 
 - **Sticky notes on any website**: drag, resize, color and tag them, pin them to the page, collapse them to a floating icon. Choose whether a note shows on this page, on the same path or on the whole site.
+- **Categories**: create colored categories in the dashboard, put each note in one, filter and group by them in the dashboard and in the notes list on the page.
 - **Comments on text and elements**: select text (or right-click an element) and choose **WebNote: Add Comment**. The text gets a small comment icon; hover the icon or the text to read the comment, click the icon to edit it. Comments support Markdown (**bold**, *italic*, ++underline++, lists, links). Every comment can get its own color (ten presets or any color you pick) and its own icon (speech bubble, info, question, link, star, flag, pin and more), so you can apply a color logic of your own; the color is used for the text, the icon, the card and the print marks.
 - **Rich notes**: add pictures, GIFs, videos, screenshots of the page and your own drawings to a note, scale them by dragging the corner and record where they came from. Pin a note to a fixed position on the page.
 - **Comment mode and shortcuts**: the toolbar has a comment mode; select text and the comment editor opens at once. Every function (tools, notes, capture, undo, comment and highlight on the selection) can get its own shortcut in the dashboard under Settings > Keyboard shortcuts.
@@ -85,6 +86,7 @@ The extension runs straight from this folder, there is no build step.
 | `richtext.js` | Markdown for comments, HTML sanitizer, pictures/videos inside notes (shared with the dashboard) |
 | `drawpad.js` | sketch pad for drawings in notes |
 | `print.js` | adds comments and notes to a printout |
+| `categories.js` | note categories: validation and colors (content script and dashboard) |
 | `shortcuts.js` | list of functions with shortcuts, key matching (content script and dashboard) |
 | `popup.html`, `popup.js`, `popup.css` | toolbar popup |
 | `dashboard.html`, `dashboard.js`, `dashboard.css` | notes dashboard |

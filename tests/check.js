@@ -63,6 +63,11 @@ const checks = [
   ['Every toolbar function can get a shortcut (shortcuts.js)', fs.readFileSync('shortcuts.js', 'utf8').includes("id: 'shot'") && code.includes('Shortcuts.match(e, shortcutMap)') && /"drawpad\.js", "shortcuts\.js", "content\.js"/.test(mf)],
   ['unlimitedStorage Permission (pictures and videos in notes)', mf.includes('"unlimitedStorage"')],
 
+  // Categories
+  ['categories.js loads before content.js and in the dashboard', /"i18n\.js", "categories\.js"/.test(mf) && fs.readFileSync('dashboard.html', 'utf8').includes('src="categories.js"')],
+  ['Notes can be assigned to a category on the page and grouped by it', code.includes("sidebarGroup === 'category'") && code.includes("q('.cat-sel').onchange") && code.includes('syncCategories')],
+  ['Dashboard filters, groups and manages categories, and backs them up', fs.readFileSync('dashboard.js', 'utf8').includes('function deleteCategory') && fs.readFileSync('dashboard.js', 'utf8').includes("categoryFilter") && fs.readFileSync('dashboard.js', 'utf8').includes('categories: Cats.sanitize(data.categories)')],
+
   // Manifest
   ['Popup version placeholder matches the manifest',        fs.readFileSync('popup.html', 'utf8').includes(`>v${JSON.parse(mf).version}<`)],
   ['contextMenus Permission',                                   mf.includes('"contextMenus"')],
