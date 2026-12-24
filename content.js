@@ -100,6 +100,35 @@ let selectedDrawingId = null;
 let toolbarState = { x: null, y: 20, min: false, vert: false, hidden: false };
 let toolbarPicks = {}; // function last chosen in each toolbar group (storage key `toolbarPicks`)
 
+// Toolbar profile of this site (see toolbar.js): how the toolbar starts and what it shows here.
+const ToolbarProfiles = window.WebNoteToolbar;
+let profileStore = null; // storage key `toolbarProfiles`
+let profile = ToolbarProfiles.resolve({}, location.hostname).profile;
+let savedBar = { x: null, y: 20, min: false, vert: false, hidden: false }; // `toolbarState` as it is in storage
+let pendingPlacement = false; // the start position of the profile has yet to be taken (needs the size of the toolbar)
+let barMoved = false; // dragged by the user: the fixed position of the profile no longer holds on this page
+
+// A toolbar that starts at a fixed position keeps to it when its size changes (small icon, full bar,
+// orientation), until the user drags it.
+function reanchorBar() {
+  if (profile.position !== 'last' && !barMoved) pendingPlacement = true;
+}
+
+function refreshProfile() {
+  profile = ToolbarProfiles.resolve({ toolbarProfiles: profileStore, bubbleColor, bubbleOpacity }, location.hostname).profile;
+}
+
+// Only what the profile leaves to "last" is remembered between visits: a fixed position, orientation or
+// start state applies on every page load and must not overwrite what other sites remember.
+function persistBar() {
+  const out = { ...toolbarState };
+  if (profile.position !== 'last') { out.x = savedBar.x; out.y = savedBar.y; }
+  if (profile.orientation !== 'last') out.vert = savedBar.vert;
+  if (profile.start !== 'auto') { out.min = savedBar.min; out.hidden = savedBar.hidden; }
+  savedBar = out;
+  return persist({ toolbarState: out });
+}
+
 const BUBBLE = 32; // diameter of the minimized toolbar
 
 // Hidden by the user (shortcut, popup button or the toolbar's close entry): stays hidden on every
@@ -172,9 +201,9 @@ let bubbleColor = '#6366f1';
 function applyBubbleStyle() {
   const host = document.querySelector('#webnote-shadow-host');
   if (!host) return;
-  const color = /^#[0-9a-f]{6}$/i.test(bubbleColor) ? bubbleColor : '#6366f1';
+  const color = profile.iconColor;
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
-  host.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
+  host.style.setProperty('--webnote-bubble-opacity', profile.iconOpacity / 100);
   host.style.setProperty('--webnote-bubble-color', color);
   // Dark symbol on light colours, so it stays visible.
   host.style.setProperty('--webnote-bubble-ink', 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#15171c' : '#ffffff');
@@ -189,9 +218,10 @@ function setToolbarHidden(hidden) {
   toolbarHidden = hidden;
   if (!hidden && toolbarState.hidden) {
     toolbarState.hidden = false;
-    persist({ toolbarState });
+    persistBar();
   }
-  persist({ toolbarHidden: hidden });
+  // A site that starts the toolbar in a fixed state decides itself; hiding it there lasts for this page only.
+  if (profile.start === 'auto') persist({ toolbarHidden: hidden });
   applyToolbarVisibility();
 }
 
@@ -214,6 +244,11 @@ function keepBarOnScreen() {
   const w = min ? BUBBLE : full.offsetWidth + 10; // padding and border of the bar
   const h = min ? BUBBLE : full.offsetHeight + 10;
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
+  if (pendingPlacement && getComputedStyle(bar).position === 'fixed') { // the styles are in
+    pendingPlacement = false;
+    const spot = ToolbarProfiles.place(profile.position, w, h, viewW(), viewH());
+    if (spot) { toolbarState.x = spot.x; toolbarState.y = spot.y; }
+  }
   const { x, y, vert } = toolbarState;
 
   if (x !== null && y !== null) {
@@ -366,11 +401,53 @@ function migrateNote(note) {
   return note;
 }
 
+// ── Toolbar profile ───────────────────────────────────────────────────────────
+// How the toolbar starts on this site: open, as the small icon or not shown, whatever was remembered.
+function applyProfileStart() {
+  toolbarState.hidden = false;
+  toolbarHidden = profile.start === 'hidden';
+  toolbarState.min = profile.start === 'minimized';
+}
+
+// Orientation and position of the profile; 'last' keeps what was remembered. The position needs the size of
+// the toolbar, so it is taken once the toolbar is on the page (see keepBarOnScreen).
+function applyProfilePlacement() {
+  if (profile.orientation !== 'last') toolbarState.vert = profile.orientation === 'vertical';
+  if (profile.position !== 'last') {
+    toolbarState.x = toolbarState.y = null;
+    pendingPlacement = true;
+  }
+}
+
+// The parts of the toolbar this site leaves out. Shortcuts of a left-out part keep working.
+function applyBarParts() {
+  const bar = shadow?.querySelector('#webnote-drawbar');
+  const full = bar?.querySelector('.db-full');
+  if (!full) return;
+  const select = {
+    notes: ['[data-group="notes"]'], cursor: ['[data-tool="cursor"]'], highlight: ['[data-tool="highlight"]'],
+    comment: ['[data-tool="comment"]'], draw: ['[data-group="draw"]'], sticker: ['[data-group="sticker"]'],
+    color: ['[data-group="color"]'], eraser: ['[data-group="eraser"]'], undo: ['.db-btn-undo', '.db-btn-redo'], capture: ['[data-group="capture"]'],
+  };
+  for (const [id, selectors] of Object.entries(select)) {
+    for (const selector of selectors) full.querySelector(`:scope > ${selector}`)?.classList.toggle('db-off', profile.hiddenGroups.includes(id));
+  }
+  // A divider stays only between two parts that are shown.
+  let lastShown = null;
+  const seps = [...full.querySelectorAll(':scope > .db-sep')];
+  seps.forEach((sep) => sep.classList.remove('db-off'));
+  for (const el of full.children) {
+    if (el.classList.contains('db-drag-handle') || el.classList.contains('db-off')) continue;
+    if (el.classList.contains('db-sep') && (!lastShown || lastShown.classList.contains('db-sep'))) el.classList.add('db-off');
+    else lastShown = el;
+  }
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
   try {
     await I18n.init(); // the language must be known before any text is built
-    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'comments', 'media', 'printAnnotations']);
+    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'toolbarProfiles', 'comments', 'media', 'printAnnotations']);
     notes = (data.notes || []).map(migrateNote);
     highlights = data.highlights || [];
     rules = data.rules || { hiddenUrls: [] };
@@ -378,8 +455,11 @@ async function init() {
     sidebarGroup = data.sidebarGroup || 'none';
     drawings = data.drawings || [];
     toolbarState = data.toolbarState || { x: null, y: 20, min: false, vert: false, hidden: false };
+    savedBar = { ...toolbarState };
     bubbleOpacity = data.bubbleOpacity !== undefined ? data.bubbleOpacity : 80;
     bubbleColor = data.bubbleColor || '#6366f1';
+    profileStore = data.toolbarProfiles || null;
+    refreshProfile();
     toolbarPicks = data.toolbarPicks || {};
     gifs = data.gifs || [];
     gifPick = data.gifPick || null;
@@ -394,7 +474,10 @@ async function init() {
     const autoShow = data.autoShowFAB !== false;
     let stateChanged = false;
 
-    if (!autoShow) {
+    if (profile.start !== 'auto') {
+      // This site decides how the toolbar starts; what the user did on other pages stays as it is.
+      applyProfileStart();
+    } else if (!autoShow) {
       const cur = location.href;
       const hasContent = notes.some(n => isUrlMatch(n, cur)) || 
                          highlights.some(h => normUrl(h.url) === normUrl(cur)) || 
@@ -420,8 +503,9 @@ async function init() {
         stateChanged = true;
       }
     }
+    applyProfilePlacement();
     if (stateChanged) {
-      persist({ toolbarState });
+      persistBar();
     }
 
     injectUI();
@@ -794,6 +878,7 @@ function injectUI() {
   layer.className = 'db-layer';
   layer.appendChild(drawBar);
   shadow.appendChild(layer);
+  applyBarParts();
   // Runs when the window, the zoom or the bar's content changes size, and once the styles are loaded.
   const watcher = new ResizeObserver(keepBarOnScreen);
   watcher.observe(layer);
@@ -2437,7 +2522,8 @@ function setupDrawingBoard(svg, bar) {
     }, 600);
 
     toolbarState.min = false;
-    persist({ toolbarState });
+    reanchorBar();
+    persistBar();
     keepBarOnScreen();
   };
 
@@ -2462,9 +2548,10 @@ function setupDrawingBoard(svg, bar) {
     bar.classList.add('minimized');
     bar.style.width = `${BUBBLE}px`;
     bar.style.height = `${BUBBLE}px`;
+    reanchorBar();
     keepBarOnScreen();
 
-    persist({ toolbarState });
+    persistBar();
   };
   const toggleOrientation = () => {
     // 1. Ghost measurement for the future layout state
@@ -2488,6 +2575,7 @@ function setupDrawingBoard(svg, bar) {
 
     // 2. Perform the toggle
     toolbarState.vert = targetVert;
+    reanchorBar();
     bar.classList.toggle('vertical', toolbarState.vert);
     TOOL_GROUPS.window.forEach(item => {
       const el = bar.querySelector(`[data-item="${item.id}"]`);
@@ -2510,7 +2598,7 @@ function setupDrawingBoard(svg, bar) {
       }
     }
 
-    persist({ toolbarState });
+    persistBar();
   };
   bar.querySelector('.db-btn-undo').onclick = performUndo;
   bar.querySelector('.db-btn-redo').onclick = performRedo;
@@ -2534,6 +2622,12 @@ function setupDrawingBoard(svg, bar) {
   Object.assign(shortcutActions, {
     newNote: actions.new, notesList: actions.list, shot: actions.shot, full: actions.full, crop: actions.crop,
     video: actions.video, minimize: actions.min, undo: performUndo, redo: performRedo,
+    orientation: actions.orient, clearPage: actions.clear,
+    sticker: () => (activeTool === pickedItem('sticker').tool ? setTool('cursor') : run(pickedItem('sticker'))),
+    nextColor: () => {
+      const swatches = [...bar.querySelectorAll('.db-color')];
+      swatches[(swatches.findIndex((s) => s.classList.contains('active')) + 1) % swatches.length]?.click();
+    },
   });
 
   const run = (item, fromMenu) => {
@@ -2659,10 +2753,11 @@ function setupDrawingBoard(svg, bar) {
         const ny = Math.max(0, Math.min(oT + dy, viewH() - bar.offsetHeight));
         bar.style.left = `${nx}px`; bar.style.top = `${ny}px`;
         toolbarState.x = nx; toolbarState.y = ny;
+        barMoved = true;
       };
       const up = () => {
         bar.classList.remove('db-dragging'); // Re-enable transitions
-        persist({ toolbarState });
+        persistBar();
         document.removeEventListener('mousemove', mv);
         document.removeEventListener('mouseup', up);
       };
@@ -2924,7 +3019,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     const bar = shadow?.querySelector('#webnote-drawbar');
     if (bar) setToolbarHidden(bar.style.display !== 'none');
   }
-  if (msg.action === 'AUTO_SHOW_CHANGED') {
+  if (msg.action === 'AUTO_SHOW_CHANGED' && profile.start === 'auto') { // a site with its own start setting ignores it
     const autoShow = msg.value;
     const bar = shadow?.querySelector('#webnote-drawbar');
     
@@ -2944,22 +3039,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       if (bar) bar.classList.add('minimized');
     }
     
-    persist({ toolbarState });
+    persistBar();
     applyToolbarVisibility();
   }
   if (msg.action === 'BUBBLE_OPACITY_CHANGED') {
     bubbleOpacity = msg.value;
-    const host = document.querySelector('#webnote-shadow-host');
-    if (host) {
-      host.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
-    }
+    refreshProfile();
+    applyBubbleStyle();
   }
   reply({ ok: true });
 });
 
 // Hiding or showing the toolbar applies to all open tabs.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.toolbarHidden) return;
+  if (area !== 'local' || !changes.toolbarHidden || profile.start !== 'auto') return;
   toolbarHidden = changes.toolbarHidden.newValue === true;
   applyToolbarVisibility();
 });
@@ -3087,7 +3180,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if ((changes.drawings || changes.gifs) && shadow && pageActive) renderDrawings();
   if (changes.bubbleOpacity) bubbleOpacity = changes.bubbleOpacity.newValue ?? 80;
   if (changes.bubbleColor) bubbleColor = changes.bubbleColor.newValue || '#6366f1';
-  if (changes.bubbleOpacity || changes.bubbleColor) applyBubbleStyle();
+  if (changes.toolbarProfiles) profileStore = changes.toolbarProfiles.newValue || null;
+  if (changes.bubbleOpacity || changes.bubbleColor || changes.toolbarProfiles) {
+    // Icon and shown parts change at once; start, position and orientation apply to pages loaded from now on.
+    refreshProfile();
+    applyBubbleStyle();
+    applyBarParts();
+  }
   if (changes.toolbarShortcut || changes.shortcuts) chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts);
   updateActive();
 });

@@ -233,6 +233,149 @@ byId('set-opacity').oninput = (e) => {
   store({ bubbleOpacity: Number(e.target.value) });
 };
 
+// ── Toolbar ──────────────────────────────────────────────────────────────
+// A default profile plus settings per site (see toolbar.js). A site holds only what it changes: its rows show
+// the value in effect and offer "Use default" for the ones it has changed. The default's icon colour and
+// opacity are the ones of the popup (`bubbleColor`, `bubbleOpacity`).
+const Toolbar = window.WebNoteToolbar;
+let tbStored = {}; // toolbarProfiles, bubbleColor, bubbleOpacity
+let tbScope = ''; // '' = the default, otherwise a site such as "example.com"
+const tbSites = () => (isObject(tbStored.toolbarProfiles?.sites) ? tbStored.toolbarProfiles.sites : {});
+
+function buildToolbar() {
+  const fill = (id, values, key) => {
+    const select = byId(id);
+    const current = select.value;
+    select.replaceChildren(...values.map((v) => new Option(t(`${key}.${v}`), v)));
+    select.value = current;
+  };
+  fill('tb-start', Toolbar.STARTS, 'toolbarStart');
+  fill('tb-position', Toolbar.POSITIONS, 'toolbarPos');
+  fill('tb-orientation', Toolbar.ORIENTATIONS, 'toolbarOri');
+  byId('tb-parts').replaceChildren(...Toolbar.PARTS.map((part) => {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.part = part.id;
+    label.append(box, document.createTextNode(t(part.key)));
+    return label;
+  }));
+}
+
+function renderToolbar() {
+  const keys = Object.keys(tbSites()).sort();
+  if (tbScope && !keys.includes(tbScope)) keys.push(tbScope); // a site that has no setting yet
+  byId('tb-scope').replaceChildren(new Option(t('dashboard.tbAllSites'), ''), ...keys.map((k) => new Option(k, k)));
+  byId('tb-scope').value = tbScope;
+  byId('tb-remove-site').hidden = !tbScope;
+
+  const overrides = tbScope ? Toolbar.clean(tbSites()[tbScope]) : {};
+  const profile = { ...Toolbar.resolve(tbStored, '').profile, ...overrides };
+  byId('tb-start').value = profile.start;
+  byId('tb-position').value = profile.position;
+  byId('tb-orientation').value = profile.orientation;
+  byId('tb-color').value = profile.iconColor;
+  byId('tb-opacity').value = profile.iconOpacity;
+  byId('tb-opacity-val').textContent = `${byId('tb-opacity').value}%`;
+  byId('tb-parts').querySelectorAll('input').forEach((box) => { box.checked = !profile.hiddenGroups.includes(box.dataset.part); });
+  document.querySelectorAll('#toolbar-settings [data-field]').forEach((row) => {
+    const changed = Boolean(tbScope) && row.dataset.field in overrides;
+    row.classList.toggle('inherited', Boolean(tbScope) && !changed);
+    row.querySelector('.tb-reset').hidden = !changed;
+  });
+}
+
+async function loadToolbar() {
+  tbStored = await chrome.storage.local.get(['toolbarProfiles', 'bubbleColor', 'bubbleOpacity']);
+  renderToolbar();
+}
+
+// Sets one setting of the selected scope; `undefined` removes a site's own setting.
+async function saveToolbarField(field, value) {
+  const stored = isObject(tbStored.toolbarProfiles) ? tbStored.toolbarProfiles : {};
+  const next = {
+    default: Toolbar.clean(stored.default),
+    sites: Object.fromEntries(Object.entries(tbSites()).map(([key, site]) => [key, Toolbar.clean(site)])),
+  };
+  const items = {};
+  if (!tbScope) {
+    if (field === 'iconColor') items.bubbleColor = value;
+    else if (field === 'iconOpacity') items.bubbleOpacity = value;
+    else next.default[field] = value;
+  } else {
+    const site = { ...next.sites[tbScope] };
+    if (value === undefined) delete site[field]; else site[field] = value;
+    next.sites[tbScope] = site;
+  }
+  items.toolbarProfiles = next;
+  Object.assign(tbStored, items);
+  renderToolbar();
+  await store(items);
+}
+
+// "https://www.Example.com/page" or "example.com" -> "example.com"; null if it is not a site.
+function parseSite(text) {
+  const raw = text.trim();
+  if (!raw) return null;
+  try {
+    const key = Toolbar.siteKey(new URL(raw.includes('://') ? raw : `https://${raw}`).hostname);
+    return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(key) ? key : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function addToolbarSite() {
+  const key = parseSite(byId('tb-new-site').value);
+  byId('tb-site-error').hidden = Boolean(key) || !byId('tb-new-site').value.trim();
+  byId('tb-site-error').textContent = t('dashboard.tbSiteInvalid');
+  if (!key) return;
+  byId('tb-new-site').value = '';
+  tbScope = key;
+  renderToolbar();
+}
+
+const tbFields = {
+  'tb-start': ['start', (el) => el.value],
+  'tb-position': ['position', (el) => el.value],
+  'tb-orientation': ['orientation', (el) => el.value],
+  'tb-color': ['iconColor', (el) => el.value],
+  'tb-opacity': ['iconOpacity', (el) => Number(el.value)],
+};
+for (const [id, [field, read]] of Object.entries(tbFields)) {
+  byId(id).addEventListener(id === 'tb-color' || id === 'tb-opacity' ? 'input' : 'change', (e) => saveToolbarField(field, read(e.target)));
+}
+byId('tb-parts').addEventListener('change', () => {
+  const hidden = [...byId('tb-parts').querySelectorAll('input')].filter((box) => !box.checked).map((box) => box.dataset.part);
+  saveToolbarField('hiddenGroups', hidden);
+});
+document.querySelectorAll('#toolbar-settings .tb-reset').forEach((btn) => {
+  btn.onclick = () => saveToolbarField(btn.closest('[data-field]').dataset.field, undefined);
+});
+byId('tb-scope').onchange = (e) => { tbScope = e.target.value; renderToolbar(); };
+byId('tb-add-site').onclick = addToolbarSite;
+byId('tb-new-site').addEventListener('keydown', (e) => { if (e.key === 'Enter') addToolbarSite(); });
+byId('tb-remove-site').onclick = async () => {
+  if (!tbScope || !confirm(t('dashboard.tbRemoveConfirm', { site: tbScope }))) return;
+  const { [tbScope]: _removed, ...rest } = tbSites();
+  tbScope = '';
+  const items = { toolbarProfiles: { default: Toolbar.clean(tbStored.toolbarProfiles?.default), sites: rest } };
+  Object.assign(tbStored, items);
+  renderToolbar();
+  await store(items);
+};
+
+// The popup opens "dashboard.html#toolbar=example.com" to set up the toolbar of the site it was opened on.
+function openToolbarFromLink() {
+  const match = /^#toolbar(?:=(.*))?$/.exec(location.hash);
+  if (!match) return;
+  const key = match[1] ? parseSite(decodeURIComponent(match[1])) : null;
+  if (key) tbScope = key;
+  document.querySelector('.nav-btn[data-tab="settings"]').click();
+  renderToolbar();
+  byId('toolbar-settings').scrollIntoView();
+}
+
 // ── Keyboard shortcuts ───────────────────────────────────────────────────
 // One row per function; the content script listens for the keys (see shortcuts.js).
 const Shortcuts = window.WebNoteShortcuts;
@@ -453,6 +596,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || changes.lastWrite?.newValue?.by === WRITER) return;
   if (changes.extensionEnabled || changes.autoShowFAB || changes.bubbleOpacity || changes.printAnnotations) renderSettings();
   if (changes.toolbarShortcut || changes.shortcuts) loadShortcuts();
+  if (changes.toolbarProfiles || changes.bubbleColor || changes.bubbleOpacity) loadToolbar();
   if (changes.notes) notes = changes.notes.newValue || [];
   if (changes.media) media = changes.media.newValue || {};
   if (changes.rules) rules = changes.rules.newValue || { hiddenUrls: [] };
@@ -466,6 +610,8 @@ I18n.onChange(() => {
   renderSettings();
   buildShortcuts();
   renderShortcuts();
+  buildToolbar();
+  renderToolbar();
 });
 
 (async () => {
@@ -473,7 +619,9 @@ I18n.onChange(() => {
     await I18n.init();
     I18n.apply(document);
     byId('app-version').textContent = `WebNote v${chrome.runtime.getManifest().version}`;
-    await Promise.all([loadData(), renderSettings(), loadShortcuts()]);
+    buildToolbar();
+    await Promise.all([loadData(), renderSettings(), loadShortcuts(), loadToolbar()]);
+    openToolbarFromLink();
   } finally {
     document.documentElement.classList.remove('i18n-loading');
   }

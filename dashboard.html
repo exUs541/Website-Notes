@@ -100,6 +100,72 @@
           </div>
         </div>
 
+        <h3 class="group-title" data-i18n="dashboard.toolbar">Toolbar</h3>
+        <p class="group-note" data-i18n="dashboard.toolbarDesc">Choose how the toolbar looks and starts. The default applies everywhere; any site can have settings of its own.</p>
+        <div class="setting-group" id="toolbar-settings">
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4><label for="tb-scope" data-i18n="dashboard.tbScope">Settings for</label></h4>
+              <p data-i18n="dashboard.tbScopeDesc">A site also covers its subdomains, unless a subdomain has settings of its own.</p>
+            </div>
+            <div class="tb-control">
+              <select id="tb-scope"></select>
+              <button type="button" id="tb-remove-site" class="btn btn-secondary" data-i18n="dashboard.tbRemoveSite" hidden>Remove site</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4><label for="tb-new-site" data-i18n="dashboard.tbAddSite">Add a site</label></h4>
+              <p id="tb-site-error" class="tb-error" role="alert" hidden></p>
+            </div>
+            <div class="tb-control">
+              <input type="text" id="tb-new-site" placeholder="example.com" autocomplete="off" spellcheck="false">
+              <button type="button" id="tb-add-site" class="btn btn-secondary" data-i18n="dashboard.tbAdd">Add</button>
+            </div>
+          </div>
+          <div class="setting-item" data-field="start">
+            <div class="setting-info">
+              <h4><label for="tb-start" data-i18n="dashboard.tbStart">When a page opens</label></h4>
+              <p data-i18n="dashboard.tbStartDesc">Applies to pages you load from now on.</p>
+            </div>
+            <div class="tb-control"><select id="tb-start"></select><button type="button" class="btn btn-secondary tb-reset" data-i18n="dashboard.tbReset" hidden>Use default</button></div>
+          </div>
+          <div class="setting-item" data-field="position">
+            <div class="setting-info">
+              <h4><label for="tb-position" data-i18n="dashboard.tbPosition">Start position</label></h4>
+              <p data-i18n="dashboard.tbPositionDesc">You can still drag it anywhere.</p>
+            </div>
+            <div class="tb-control"><select id="tb-position"></select><button type="button" class="btn btn-secondary tb-reset" data-i18n="dashboard.tbReset" hidden>Use default</button></div>
+          </div>
+          <div class="setting-item" data-field="orientation">
+            <div class="setting-info">
+              <h4><label for="tb-orientation" data-i18n="dashboard.tbOrientation">Orientation</label></h4>
+            </div>
+            <div class="tb-control"><select id="tb-orientation"></select><button type="button" class="btn btn-secondary tb-reset" data-i18n="dashboard.tbReset" hidden>Use default</button></div>
+          </div>
+          <div class="setting-item" data-field="iconColor">
+            <div class="setting-info">
+              <h4><label for="tb-color" data-i18n="popup.iconColor">Icon color</label></h4>
+              <p data-i18n="dashboard.tbIconDesc">The small icon the toolbar turns into.</p>
+            </div>
+            <div class="tb-control"><input type="color" id="tb-color" value="#6366f1"><button type="button" class="btn btn-secondary tb-reset" data-i18n="dashboard.tbReset" hidden>Use default</button></div>
+          </div>
+          <div class="setting-item" data-field="iconOpacity">
+            <div class="setting-info">
+              <h4><label for="tb-opacity" data-i18n="popup.iconOpacity">Icon opacity</label></h4>
+            </div>
+            <div class="tb-control"><div class="range"><input type="range" id="tb-opacity" min="10" max="100" step="5" value="80"><output id="tb-opacity-val" for="tb-opacity">80%</output></div><button type="button" class="btn btn-secondary tb-reset" data-i18n="dashboard.tbReset" hidden>Use default</button></div>
+          </div>
+          <div class="setting-item" data-field="hiddenGroups">
+            <div class="setting-info">
+              <h4 id="tb-parts-label" data-i18n="dashboard.tbParts">Tools in the toolbar</h4>
+              <p data-i18n="dashboard.tbPartsDesc">Untick what you do not need here. Keyboard shortcuts of a tool you left out keep working.</p>
+            </div>
+            <div class="tb-control"><button type="button" class="btn btn-secondary tb-reset" data-i18n="dashboard.tbReset" hidden>Use default</button></div>
+            <div id="tb-parts" class="tb-parts" role="group" aria-labelledby="tb-parts-label"></div>
+          </div>
+        </div>
+
         <h3 class="group-title" data-i18n="dashboard.shortcuts">Keyboard shortcuts</h3>
         <p class="group-note" data-i18n="dashboard.shortcutsDesc">Click a field, then press the keys.</p>
         <div id="shortcut-list"></div>
@@ -170,6 +236,7 @@
   <script src="i18n.js"></script>
   <script src="richtext.js"></script>
   <script src="shortcuts.js"></script>
+  <script src="toolbar.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

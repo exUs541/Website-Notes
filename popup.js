@@ -47,7 +47,7 @@ document.getElementById('add-note').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'toolbar.js', 'content.js']
       });
     } catch (_) { }
 
@@ -77,7 +77,7 @@ document.getElementById('toggle-toolbar').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'toolbar.js', 'content.js']
       });
     } catch (_) { }
 
@@ -163,6 +163,18 @@ chrome.storage.local.get('toolbarShortcut').then((data) => {
   renderShortcut();
 });
 I18n.onChange(() => renderShortcut());
+
+// The toolbar of the site in the active tab, set up in the dashboard (see openToolbarFromLink there).
+document.getElementById('site-toolbar').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let hash = '#toolbar';
+  try {
+    const url = new URL(tab?.url || '');
+    if (/^https?:$/.test(url.protocol)) hash += `=${encodeURIComponent(url.hostname)}`;
+  } catch (_) { /* not a web page: the default is shown */ }
+  chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') + hash });
+  window.close();
+};
 
 document.getElementById('open-dashboard').onclick = () => {
   chrome.runtime.openOptionsPage();
