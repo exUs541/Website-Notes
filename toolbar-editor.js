@@ -169,7 +169,7 @@
     const { shadow, pv } = await ensureStage(box);
     const p = profile();
     pv.className = `pv${vertical ? ' vert' : ''}`;
-    const bar = el('div', { class: `webnote-drawbar${vertical ? ' vertical' : ''}`, id: 'pv-bar', html: Toolbar.markup(p, { vert: vertical, menus: false, color: Toolbar.COLORS[0] }) });
+    const bar = el('div', { class: `webnote-drawbar${vertical ? ' vertical' : ''}`, id: 'pv-bar', html: Toolbar.markup(p, { vert: vertical, menus: false, color: Toolbar.COLORS[0], prefer: (group) => [p.picks?.[group]] }) });
     const ink = (() => { const n = parseInt(p.iconColor.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#15171c' : '#ffffff'; })();
     const bubbleBar = el('div', { class: 'webnote-drawbar minimized', style: `--webnote-bubble-color:${p.iconColor};--webnote-bubble-ink:${ink};opacity:${p.iconOpacity / 100}`, html: `<div class="db-min-icon">${ICONS.highlighter}</div>` });
     pv.replaceChildren(bar, bubbleBar);
