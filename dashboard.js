@@ -3,6 +3,9 @@ const t = I18n.t;
 
 const Rich = window.WebNoteRich;
 const byId = (id) => document.getElementById(id);
+
+// Trash can icon for delete buttons (fixed markup, no user data); the button carries the text as label and tooltip.
+const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
 const Cats = window.WebNoteCategories;
 let notes = [];
 let categories = []; // [{ id, name, color }], see categories.js
@@ -169,7 +172,7 @@ function noteCard(note) {
           <option value="domain" ${scope === 'domain' ? 'selected' : ''}>${escapeHtml(t('dashboard.scopeDomain'))}</option>
         </select>
         <a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" class="jump-btn" title="${escapeHtml(t('dashboard.jumpTitle'))}">${escapeHtml(t('dashboard.jumpToNote'))}</a>
-        <button class="delete-btn">${escapeHtml(t('common.delete'))}</button>
+        <button class="delete-btn icon-btn" aria-label="${escapeHtml(t('common.delete'))}" title="${escapeHtml(t('common.delete'))}">${TRASH_ICON}</button>
       </div>
     `;
     card.querySelector('.delete-btn').onclick = () => deleteNote(note.id);
@@ -335,8 +338,9 @@ function renderCategoryManager() {
 
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'delete-btn';
-    remove.textContent = t('common.delete');
+    remove.className = 'delete-btn icon-btn';
+    remove.innerHTML = TRASH_ICON;
+    remove.title = t('common.delete');
     remove.setAttribute('aria-label', t('dashboard.categoryDelete', { name: cat.name }));
     remove.onclick = () => deleteCategory(cat);
 

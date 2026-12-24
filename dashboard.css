@@ -129,6 +129,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .jump-btn:hover { text-decoration: underline; }
 .delete-btn { padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .delete-btn:hover { background: var(--danger-soft); color: var(--danger); }
+.delete-btn.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 5px; }
 
 /* ── URL rules ────────────────────────────────────────── */
 .rule-input { display: flex; gap: 8px; margin: 16px 0; max-width: 560px; }
