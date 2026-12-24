@@ -18,64 +18,7 @@
   const Cats = window.WebNoteCategories; // note categories (categories.js)
 const WebNotePrint = window.WebNotePrint;
 
-const ICONS = {
-  drag: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>`,
-  vert: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/><path d="m13 16 4 4 4-4"/><path d="M17 20V4"/></svg>`,
-  horiz: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3-4 4 4 4"/><path d="M4 7h16"/><path d="m16 13 4 4-4 4"/><path d="M20 17H4"/></svg>`,
-  list: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
-  plus: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
-  cursor: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="m13 13 6 6"/></svg>`,
-  pen: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
-  highlighter: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>`,
-  brush: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 22 .71-7.12 6.13-6.13a3.5 3.5 0 0 0-4.95-4.95l-6.13 6.13L1 12Z"/><path d="m9 8 5 5"/></svg>`,
-  rect: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>`,
-  circle: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>`,
-  line: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 20-20"/></svg>`,
-  arrow: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5"/><path d="M19 5v6m0-6H13"/></svg>`,
-  blur: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-11-7-11S5 10.7 5 15a7 7 0 0 0 7 7z"/></svg>`,
-  censorGlass: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/><path d="M12 3v18"/></svg>`,
-  censorPixel: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="6" height="6" x="4" y="4"/><rect width="6" height="6" x="14" y="4"/><rect width="6" height="6" x="9" y="9"/><rect width="6" height="6" x="4" y="14"/><rect width="6" height="6" x="14" y="14"/></svg>`,
-  censorSolid: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>`,
-  censorAurora: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`,
-  fx_fireworks: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.6 3.6M15.5 15.5l3.6 3.6M4.9 19.1l3.6-3.6M15.5 8.5l3.6-3.6"/></svg>`,
-  fx_confetti: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l5-13 8 8-13 5z"/><path d="M14 3v3M19 5l-2 2M21 11h-3M11 5.5l1 1M18 15l1.5 1.5"/></svg>`,
-  fx_hearts: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.46 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>`,
-  fx_sparkles: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z"/><path d="M18 15v6M15 18h6"/></svg>`,
-  fx_rockets: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`,
-  ownImage: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21M16 5h6M19 2v6"/></svg>`,
-  sticker: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
-  undo: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
-  redo: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>`,
-  eraser: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.4 5.4c1 1 1 2.5 0 3.4L17 17"/><path d="m22 21H7"/><path d="m5 11 9 9"/></svg>`,
-  minimize: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6m-6-6v4.8m0-4.8h4.8M9 9 3 3m6 6V4.2M9 9H4.2"/></svg>`,
-  left: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`,
-  up: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
-  close: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
-  pin: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`,
-  pinned: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`,
-  palette: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.7-.72 1.7-1.65 0-.44-.19-.84-.49-1.15-.3-.3-.49-.71-.49-1.2 0-.92.73-1.64 1.63-1.64h2.9c3.04 0 5.5-2.43 5.5-5.46C22 5.4 17.53 2 12 2z"/></svg>`,
-  duplicate: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
-  compact: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
-  note: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/><path d="M15 3v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>`,
-  expand: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>`,
-  trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`,
-  refresh: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>`,
-  tags: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
-  comment: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>`,
-  attach: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`,
-  camera: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
-  crop: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>`,
-  monitor: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
-  target: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>`,
-  clipboard: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`,
-  download: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
-  eye: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
-  eyeOff: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`,
-  video: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>`,
-  videoStop: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>`,
-  scrollPage: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 8v8"/><path d="m9 11 3-3 3 3"/><path d="m9 16 3 3 3-3"/></svg>`,
-  scrollCrop: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/><path d="m9 12 3 3 3-3"/><path d="M12 9v6"/></svg>`,
-};
+const ICONS = window.WebNoteIcons; // see icons.js
 
 // content.js - WebNote v3.1
 
@@ -101,6 +44,41 @@ let activeColor = '#ef4444'; // default red
 let selectedDrawingId = null;
 let toolbarState = { x: null, y: 20, min: false, vert: false, hidden: false };
 let toolbarPicks = {}; // function last chosen in each toolbar group (storage key `toolbarPicks`)
+
+// Toolbar profile of this site (see toolbar.js): how the toolbar starts and what it shows here.
+const ToolbarProfiles = window.WebNoteToolbar;
+let profileStore = null; // storage key `toolbarProfiles`
+let profile = ToolbarProfiles.resolve({}, location.hostname).profile;
+let templates = []; // all templates, for their shortcuts
+let forcedTemplate = null; // a template switched on by its shortcut, for this page only
+let sessionPicks = {}; // functions chosen in the toolbar's groups since this page loaded
+let barWatcher = null; // runs keepBarOnScreen when the toolbar changes size
+let rebuildBar = () => { }; // builds the toolbar again from the profile (set by setupDrawingBoard)
+let savedBar = { x: null, y: 20, min: false, vert: false, hidden: false }; // `toolbarState` as it is in storage
+let pendingPlacement = false; // the start position of the profile has yet to be taken (needs the size of the toolbar)
+let barMoved = false; // dragged by the user: the fixed position of the profile no longer holds on this page
+
+// A toolbar that starts at a fixed position keeps to it when its size changes (small icon, full bar,
+// orientation), until the user drags it.
+function reanchorBar() {
+  if (profile.position !== 'last' && !barMoved) pendingPlacement = true;
+}
+
+function refreshProfile() {
+  profile = ToolbarProfiles.resolve({ toolbarProfiles: profileStore, bubbleColor, bubbleOpacity }, location.hostname, forcedTemplate).profile;
+  templates = ToolbarProfiles.normalize(profileStore).templates;
+}
+
+// Only what the profile leaves to "last" is remembered between visits: a fixed position, orientation or
+// start state applies on every page load and must not overwrite what other sites remember.
+function persistBar() {
+  const out = { ...toolbarState };
+  if (profile.position !== 'last') { out.x = savedBar.x; out.y = savedBar.y; }
+  if (profile.orientation !== 'last') out.vert = savedBar.vert;
+  if (profile.start !== 'auto') { out.min = savedBar.min; out.hidden = savedBar.hidden; }
+  savedBar = out;
+  return persist({ toolbarState: out });
+}
 
 const BUBBLE = 32; // diameter of the minimized toolbar
 
@@ -161,7 +139,11 @@ window.addEventListener('keydown', (e) => {
   if (!e.isTrusted || e.repeat || !pageActive || !alive()) return;
   if (!e.altKey && !e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) return; // plain keys are for typing
   const id = Shortcuts.match(e, shortcutMap);
-  const run = id && shortcutActions[id];
+  let run = id && shortcutActions[id];
+  if (!run) { // the key of a toolbar template
+    const template = templates.find((t) => Shortcuts.hits(e, t.shortcut));
+    if (template) run = () => toggleTemplate(template);
+  }
   if (!run) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -174,9 +156,9 @@ let bubbleColor = '#6366f1';
 function applyBubbleStyle() {
   const host = document.querySelector('#webnote-shadow-host');
   if (!host) return;
-  const color = /^#[0-9a-f]{6}$/i.test(bubbleColor) ? bubbleColor : '#6366f1';
+  const color = profile.iconColor;
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
-  host.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
+  host.style.setProperty('--webnote-bubble-opacity', profile.iconOpacity / 100);
   host.style.setProperty('--webnote-bubble-color', color);
   // Dark symbol on light colours, so it stays visible.
   host.style.setProperty('--webnote-bubble-ink', 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#15171c' : '#ffffff');
@@ -191,9 +173,10 @@ function setToolbarHidden(hidden) {
   toolbarHidden = hidden;
   if (!hidden && toolbarState.hidden) {
     toolbarState.hidden = false;
-    persist({ toolbarState });
+    persistBar();
   }
-  persist({ toolbarHidden: hidden });
+  // A site that starts the toolbar in a fixed state decides itself; hiding it there lasts for this page only.
+  if (profile.start === 'auto') persist({ toolbarHidden: hidden });
   applyToolbarVisibility();
 }
 
@@ -216,6 +199,11 @@ function keepBarOnScreen() {
   const w = min ? BUBBLE : full.offsetWidth + 10; // padding and border of the bar
   const h = min ? BUBBLE : full.offsetHeight + 10;
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
+  if (pendingPlacement && getComputedStyle(bar).position === 'fixed') { // the styles are in
+    pendingPlacement = false;
+    const spot = ToolbarProfiles.place(profile.position, w, h, viewW(), viewH());
+    if (spot) { toolbarState.x = spot.x; toolbarState.y = spot.y; }
+  }
   const { x, y, vert } = toolbarState;
 
   if (x !== null && y !== null) {
@@ -368,11 +356,44 @@ function migrateNote(note) {
   return note;
 }
 
+// ── Toolbar profile ───────────────────────────────────────────────────────────
+// How the toolbar starts on this site: open, as the small icon or not shown, whatever was remembered.
+function applyProfileStart() {
+  toolbarState.hidden = false;
+  toolbarHidden = profile.start === 'hidden';
+  toolbarState.min = profile.start === 'minimized';
+}
+
+// Orientation and position of the profile; 'last' keeps what was remembered. The position needs the size of
+// the toolbar, so it is taken once the toolbar is on the page (see keepBarOnScreen).
+function applyProfilePlacement() {
+  if (profile.orientation !== 'last') toolbarState.vert = profile.orientation === 'vertical';
+  if (profile.position !== 'last') {
+    toolbarState.x = toolbarState.y = null;
+    pendingPlacement = true;
+  }
+}
+
+// Switches the toolbar of this page to a template and back to the one of the site (shortcut of the template).
+// Layout and icon change at once, orientation and position too; nothing of it is remembered.
+function toggleTemplate(template) {
+  forcedTemplate = forcedTemplate === template.id ? null : template.id;
+  sessionPicks = {};
+  refreshProfile();
+  if (profile.orientation !== 'last') toolbarState.vert = profile.orientation === 'vertical';
+  if (profile.position !== 'last') { barMoved = false; toolbarState.x = toolbarState.y = null; pendingPlacement = true; }
+  applyBubbleStyle();
+  rebuildBar();
+  if (toolbarHidden || toolbarState.hidden) setToolbarHidden(false);
+  if (toolbarState.min) shadow?.querySelector('.db-min-icon')?.click(); // the toolbar opens to show the template
+  showWnToast(forcedTemplate ? tr('toolbar.templateOn', { name: template.name }) : tr('toolbar.templateOff'));
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
   try {
     await I18n.init(); // the language must be known before any text is built
-    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'comments', 'media', 'printAnnotations', 'categories']);
+    const data = await chrome.storage.local.get(['notes', 'highlights', 'rules', 'sidebarSort', 'sidebarGroup', 'drawings', 'toolbarState', 'toolbarPicks', 'gifs', 'gifPick', 'seenAnimations', 'toolbarHidden', 'autoShowFAB', 'bubbleOpacity', 'bubbleColor', 'toolbarProfiles', 'comments', 'media', 'printAnnotations', 'categories']);
     categories = Cats.sanitize(data.categories);
     notes = (data.notes || []).map(migrateNote);
     highlights = data.highlights || [];
@@ -381,8 +402,11 @@ async function init() {
     sidebarGroup = data.sidebarGroup || 'none';
     drawings = data.drawings || [];
     toolbarState = data.toolbarState || { x: null, y: 20, min: false, vert: false, hidden: false };
+    savedBar = { ...toolbarState };
     bubbleOpacity = data.bubbleOpacity !== undefined ? data.bubbleOpacity : 80;
     bubbleColor = data.bubbleColor || '#6366f1';
+    profileStore = data.toolbarProfiles || null;
+    refreshProfile();
     toolbarPicks = data.toolbarPicks || {};
     gifs = data.gifs || [];
     gifPick = data.gifPick || null;
@@ -397,7 +421,10 @@ async function init() {
     const autoShow = data.autoShowFAB !== false;
     let stateChanged = false;
 
-    if (!autoShow) {
+    if (profile.start !== 'auto') {
+      // This site decides how the toolbar starts; what the user did on other pages stays as it is.
+      applyProfileStart();
+    } else if (!autoShow) {
       const cur = location.href;
       const hasContent = notes.some(n => isUrlMatch(n, cur)) || 
                          highlights.some(h => normUrl(h.url) === normUrl(cur)) || 
@@ -423,8 +450,9 @@ async function init() {
         stateChanged = true;
       }
     }
+    applyProfilePlacement();
     if (stateChanged) {
-      persist({ toolbarState });
+      persistBar();
     }
 
     injectUI();
@@ -505,83 +533,22 @@ async function loadStyles(style) {
   }
 }
 
-// Toolbar groups. A click on the button uses the function shown on it; hovering it or clicking the
-// small triangle lists the others. `once` items run without replacing the function on the button.
-const TOOL_GROUPS = {
-  notes: [
-    { id: 'new', icon: 'plus', key: 'toolbar.newNote' },
-    { id: 'list', icon: 'list', key: 'toolbar.allNotes' },
-  ],
-  draw: [
-    { id: 'draw', tool: 'draw', icon: 'pen', key: 'toolbar.draw' },
-    { id: 'rect', tool: 'rect', icon: 'rect', key: 'toolbar.rect' },
-    { id: 'ellipse', tool: 'ellipse', icon: 'circle', key: 'toolbar.circle' },
-    { id: 'line', tool: 'line', icon: 'line', key: 'toolbar.line' },
-    { id: 'arrow', tool: 'arrow', icon: 'arrow', key: 'toolbar.arrow' },
-    { id: 'blur', tool: 'censor-glass', icon: 'censorGlass', key: 'toolbar.blur' },
-    { id: 'redact', tool: 'censor-solid', icon: 'censorSolid', key: 'toolbar.redact' },
-  ],
-  sticker: [
-    ['star', '⭐'], ['thumb', '👍'], ['heart', '❤️'], ['check', '✅'],
-    ['cross', '❌'], ['warn', '⚠️'], ['idea', '💡'], ['rocket', '🚀'],
-  ].map(([id, emoji]) => ({ id, tool: `sticker-${id}`, emoji, key: `sticker.${id}`, section: 'toolbar.stickers' }))
-    .concat(
-      WNEffects.effects.map(id => ({ id: `fx-${id}`, tool: `sticker-fx-${id}`, icon: `fx_${id}`, key: `effect.${id}`, section: 'effect.title', isNew: true })),
-      WNEffects.animated.map(id => ({ id: `anim-${id}`, tool: `sticker-anim-${id}`, art: id, key: `anim.${id}`, section: 'anim.title', isNew: true })),
-      { id: 'gif', tool: 'sticker-gif', icon: 'ownImage', key: 'toolbar.ownGif', section: 'anim.title', isNew: true },
-    ),
-  eraser: [
-    { id: 'eraser', tool: 'eraser', icon: 'eraser', key: 'toolbar.eraser' },
-    { id: 'clear', icon: 'trash', key: 'toolbar.clearAll', once: true },
-  ],
-  capture: [
-    { id: 'shot', icon: 'camera', key: 'toolbar.screenshot' },
-    { id: 'full', icon: 'scrollPage', key: 'toolbar.fullPage' },
-    { id: 'crop', icon: 'scrollCrop', key: 'toolbar.scrollCrop' },
-    { id: 'video', icon: 'video', key: 'toolbar.video' },
-  ],
-  window: [
-    { id: 'min', icon: 'left', key: 'toolbar.minimize', once: true },
-    { id: 'orient', icon: 'vert', key: 'toolbar.orientation', once: true },
-    { id: 'hide', icon: 'close', key: 'toolbar.hide', once: true },
-  ],
+// The toolbar is built from the profile of this site (see toolbar.js). A click on a group's button uses the
+// function shown on it; hovering it or clicking the small triangle lists the others.
+// The function on a group's button: the one chosen on this page, else the default of the profile, else the
+// one chosen last.
+const preferred = (part) => {
+  const key = ToolbarProfiles.groupKey(part);
+  return [sessionPicks[key], part.pick, toolbarPicks[key], ...Object.values(toolbarPicks)];
 };
-
-// Icons of the window group follow the orientation of the toolbar.
-function itemIcon(item) {
-  const artwork = item.emoji ? WNEffects.sticker(item.emoji) : item.art ? WNEffects.art(item.art, true) : '';
-  if (artwork) return `<svg class="db-art" viewBox="-46 -46 92 92">${artwork}</svg>`;
-  if (item.id === 'min') return toolbarState.vert ? ICONS.up : ICONS.left;
-  if (item.id === 'orient') return toolbarState.vert ? ICONS.horiz : ICONS.vert;
-  return ICONS[item.icon];
-}
-
-const pickedItem = (group) => TOOL_GROUPS[group].find(i => i.id === toolbarPicks[group]) || TOOL_GROUPS[group][0];
-
-function splitButton(group) {
-  const current = pickedItem(group);
-  const newTag = '<span class="db-new" data-i18n="common.new"></span>';
-  let section = null;
-  const items = TOOL_GROUPS[group].map(item => {
-    const toolAttr = item.tool ? ` data-tool="${item.tool}"` : '';
-    const iconOnly = Boolean(item.section); // the sticker grid shows the name as a tooltip
-    const name = iconOnly ? `data-i18n-title="${item.key}" data-i18n-aria-label="${item.key}"` : '';
-    const label = iconOnly ? '' : `<span class="db-label" data-i18n="${item.key}"></span>`;
-    let heading = '';
-    if (item.section && item.section !== section) {
-      section = item.section;
-      heading = `<span class="db-section"><span data-i18n="${section}"></span>${item.isNew && !seenAnimations ? newTag : ''}</span>`;
-    }
-    return `${heading}<button class="db-tool db-item${item === current && !item.once ? ' current' : ''}" role="menuitem" data-item="${item.id}"${toolAttr} ${name}>${itemIcon(item)}${label}</button>`;
-  }).join('');
-  const mainTool = current.tool ? ` data-tool="${current.tool}"` : '';
-  return `
-    <div class="db-group-wrap" data-group="${group}">
-      <button class="db-tool db-main"${mainTool} data-i18n-aria-label="${current.key}">${itemIcon(current)}</button>
-      <button class="db-caret" aria-haspopup="menu" data-i18n-aria-label="toolbar.moreOptions"></button>${group === 'sticker' && !seenAnimations ? newTag : ''}
-      <div class="db-sub-menu ${group === 'sticker' ? 'db-grid' : 'db-menu'} hidden" role="menu">${items}</div>
-    </div>`;
-}
+// The sticker the sticker shortcut places.
+const stickerPick = () => {
+  const part = (profile.bar || []).find((p) => p !== 'sep' && ToolbarProfiles.idsOf(p).some((id) => ToolbarProfiles.item(id).cat === 'sticker'));
+  const ids = [sessionPicks.sticker, part?.pick, toolbarPicks.sticker, ...(part ? ToolbarProfiles.idsOf(part) : [])];
+  return ids.map((id) => ToolbarProfiles.item(id)).find((i) => i?.cat === 'sticker') || ToolbarProfiles.item('star');
+};
+const itemIcon = (item) => ToolbarProfiles.itemIcon(item, toolbarState.vert);
+const barMarkup = () => ToolbarProfiles.markup(profile, { vert: toolbarState.vert, color: activeColor, showNew: !seenAnimations, prefer: preferred });
 
 function injectUI() {
   const parent = document.body || document.documentElement;
@@ -758,49 +725,16 @@ function injectUI() {
     drawBar.style.display = 'none';
   }
 
-  const direct = (tool, icon, key, extra = '') =>
-    `<button class="db-tool${extra}" data-tool="${tool}" data-i18n-title="${key}" data-i18n-aria-label="${key}">${ICONS[icon]}</button>`;
-  const action = (cls, icon, key) =>
-    `<button class="db-tool ${cls}" data-i18n-title="${key}" data-i18n-aria-label="${key}">${ICONS[icon]}</button>`;
-
-  drawBar.innerHTML = `
-    <div class="db-min-icon" data-i18n-title="toolbar.open">${ICONS.highlighter}</div>
-    <div class="db-full">
-      <div class="db-drag-handle" data-i18n-title="toolbar.drag">${ICONS.drag}</div>
-      ${splitButton('notes')}
-      <div class="db-sep"></div>
-      ${direct('cursor', 'cursor', 'toolbar.cursor', ' active')}
-      ${direct('highlight', 'highlighter', 'toolbar.highlight')}
-      ${direct('comment', 'comment', 'toolbar.comment')}
-      ${splitButton('draw')}
-      ${splitButton('sticker')}
-      <div class="db-group-wrap" data-group="color">
-        <button class="db-tool db-main" id="db-color-menu" data-i18n-aria-label="toolbar.colors" style="color: ${activeColor};"><span class="db-swatch"></span></button>
-        <button class="db-caret" data-i18n-aria-label="toolbar.moreOptions"></button>
-        <div class="db-sub-menu db-colors hidden">
-          ${['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#1e293b'].map(c =>
-            `<div class="db-color${c === activeColor ? ' active' : ''}" data-c="${c}" style="background:${c};"></div>`).join('')}
-        </div>
-      </div>
-      <div class="db-sep"></div>
-      ${splitButton('eraser')}
-      ${action('db-btn-undo', 'undo', 'toolbar.undo')}
-      ${action('db-btn-redo', 'redo', 'toolbar.redo')}
-      <div class="db-sep"></div>
-      ${splitButton('capture')}
-      <div class="db-sep"></div>
-      ${splitButton('window')}
-    </div>
-  `;
+  drawBar.innerHTML = barMarkup();
   I18n.apply(drawBar);
   const layer = document.createElement('div');
   layer.className = 'db-layer';
   layer.appendChild(drawBar);
   shadow.appendChild(layer);
   // Runs when the window, the zoom or the bar's content changes size, and once the styles are loaded.
-  const watcher = new ResizeObserver(keepBarOnScreen);
-  watcher.observe(layer);
-  watcher.observe(drawBar.querySelector('.db-full'));
+  barWatcher = new ResizeObserver(keepBarOnScreen);
+  barWatcher.observe(layer);
+  barWatcher.observe(drawBar.querySelector('.db-full'));
 
   // Sidebar
   const sb = document.createElement('div');
@@ -2379,10 +2313,6 @@ function setupDrawingBoard(svg, bar) {
     svg.style.cursor = (activeTool === 'cursor') ? 'default' : (activeTool === 'highlight' || activeTool === 'comment' ? 'text' : 'crosshair');
   };
 
-  bar.querySelectorAll('.db-tool[data-tool]:not(.db-main):not(.db-item)').forEach(btn => {
-    btn.onclick = () => setTool(btn.dataset.tool);
-  });
-
   // ESC to reset to cursor & Delete to remove selected
   document.addEventListener('keydown', (e) => {
     if (!pageActive) return;
@@ -2408,314 +2338,360 @@ function setupDrawingBoard(svg, bar) {
     }
   });
 
-  // Action Buttons
-  bar.querySelector('.db-min-icon').onclick = (e) => {
-    if (minIcon.dataset.dragged === 'true') {
-      minIcon.dataset.dragged = 'false';
-      return;
-    }
-    // 1. Ghost measurement to avoid flicker
-    const ghost = bar.cloneNode(true);
-    ghost.style.visibility = 'hidden';
-    ghost.style.position = 'absolute';
-    ghost.style.pointerEvents = 'none';
-    ghost.style.width = 'max-content';
-    ghost.style.height = 'auto';
-    ghost.classList.remove('minimized');
-
-    bar.parentNode.appendChild(ghost);
-
-    window.getComputedStyle(ghost).width;
+  // Everything that belongs to the toolbar's buttons. Runs again when the toolbar is built anew; the
+  // listeners on the document of the previous run are removed first.
+  let binding = null;
+  const bindBar = () => {
+    binding?.abort();
+    binding = new AbortController();
+    const { signal } = binding;
 
 
-    const w = toolbarState.vert ? Math.max(ghost.offsetWidth, 42) : Math.max(ghost.offsetWidth, 300);
-    const h = toolbarState.vert ? Math.max(ghost.offsetHeight, 300) : Math.max(ghost.offsetHeight, 42);
-    ghost.remove();
-
-    //const w = ghost.offsetWidth;
-    //const h = ghost.offsetHeight;
-    //shadow.removeChild(ghost);
-
-    // 2. Prepare for expansion: hold the bubble size, then remove the class
-    bar.style.width = `${BUBBLE}px`;
-    bar.style.height = `${BUBBLE}px`;
-    bar.classList.remove('minimized');
-
-    void bar.offsetWidth;
-
-    // Check bounds and choose expansion direction (left if horizontal and no space right, up if vertical and no space bottom)
-    if (toolbarState.x !== null && toolbarState.y !== null) {
-      if (!toolbarState.vert) {
-        if (toolbarState.x + w > viewW()) {
-          const diff = w - BUBBLE;
-          toolbarState.x = Math.max(0, toolbarState.x - diff);
-          bar.style.left = `${toolbarState.x}px`;
-        }
-      } else {
-        if (toolbarState.y + h > viewH()) {
-          const diff = h - BUBBLE;
-          toolbarState.y = Math.max(0, toolbarState.y - diff);
-          bar.style.top = `${toolbarState.y}px`;
-        }
-      }
-    }
-
-    // Trigger CSS transition to target size
-    bar.style.width = `${w}px`;
-    bar.style.height = `${h}px`;
-
-    // 4. Clean up after animation
-    setTimeout(() => {
-      if (!bar.classList.contains('minimized')) {
-        bar.style.width = ''; bar.style.height = '';
-      }
-    }, 600);
-
-    toolbarState.min = false;
-    persist({ toolbarState });
-    keepBarOnScreen();
-  };
-
-  const clearPage = () => {
-    if (confirm(tr('confirm.clearPage'))) {
-      saveDrawingSnapshot();
-      drawings = drawings.filter(d => normUrl(d.url) !== normUrl(location.href));
-      const highlights = document.querySelectorAll('.webnote-hl');
-      highlights.forEach(h => removeHighlight(h.dataset.wn));
-      saveDrawings();
-      renderDrawings();
-    }
-  };
-  const minimize = () => {
-    // 1. Fix current size before minimizing
-    bar.style.width = bar.offsetWidth + 'px';
-    bar.style.height = bar.offsetHeight + 'px';
-    void bar.offsetWidth;
-
-    // 2. Animate to circle
-    toolbarState.min = true;
-    bar.classList.add('minimized');
-    bar.style.width = `${BUBBLE}px`;
-    bar.style.height = `${BUBBLE}px`;
-    keepBarOnScreen();
-
-    persist({ toolbarState });
-  };
-  const toggleOrientation = () => {
-    // 1. Ghost measurement for the future layout state
-    const ghost = bar.cloneNode(true);
-    ghost.style.visibility = 'hidden';
-    ghost.style.position = 'absolute';
-    ghost.style.pointerEvents = 'none';
-    ghost.style.width = 'max-content';
-    ghost.style.height = 'auto';
-    ghost.classList.remove('minimized');
-    
-    const targetVert = !toolbarState.vert;
-    ghost.classList.toggle('vertical', targetVert);
-
-    bar.parentNode.appendChild(ghost);
-    window.getComputedStyle(ghost).width; // Force reflow
-    
-    const w = targetVert ? Math.max(ghost.offsetWidth, 42) : Math.max(ghost.offsetWidth, 300);
-    const h = targetVert ? Math.max(ghost.offsetHeight, 300) : Math.max(ghost.offsetHeight, 42);
-    ghost.remove();
-
-    // 2. Perform the toggle
-    toolbarState.vert = targetVert;
-    bar.classList.toggle('vertical', toolbarState.vert);
-    TOOL_GROUPS.window.forEach(item => {
-      const el = bar.querySelector(`[data-item="${item.id}"]`);
-      el.querySelector('svg').outerHTML = itemIcon(item);
-    });
-    bar.querySelector('[data-group="window"] .db-main').innerHTML = itemIcon(pickedItem('window'));
-
-    // 3. Shift position if there is not enough room at the bottom/right for the new layout
-    if (toolbarState.x !== null && toolbarState.y !== null) {
-      if (toolbarState.vert) {
-        if (toolbarState.y + h > viewH()) {
-          toolbarState.y = Math.max(0, viewH() - h);
-          bar.style.top = `${toolbarState.y}px`;
-        }
-      } else {
-        if (toolbarState.x + w > viewW()) {
-          toolbarState.x = Math.max(0, viewW() - w);
-          bar.style.left = `${toolbarState.x}px`;
-        }
-      }
-    }
-
-    persist({ toolbarState });
-  };
-  bar.querySelector('.db-btn-undo').onclick = performUndo;
-  bar.querySelector('.db-btn-redo').onclick = performRedo;
-
-  const actions = {
-    new: () => createNote({ x: 60, y: 120 }),
-    list: () => toggleSidebar(),
-    clear: clearPage,
-    shot: () => startScreenshotMode(),
-    full: () => startFullPageScreenshot(),
-    crop: () => startScrollableScreenshot(),
-    video: () => startVideoRecorder(),
-    min: minimize,
-    orient: toggleOrientation,
-    hide: () => setToolbarHidden(true),
-  };
-  // Shortcuts of the toolbar's functions. Pressing the key of the active tool again goes back to the cursor.
-  for (const a of Shortcuts.ACTIONS) {
-    if (a.tool) shortcutActions[a.id] = () => setTool(activeTool === a.tool && a.tool !== 'cursor' ? 'cursor' : a.tool);
-  }
-  Object.assign(shortcutActions, {
-    newNote: actions.new, notesList: actions.list, shot: actions.shot, full: actions.full, crop: actions.crop,
-    video: actions.video, minimize: actions.min, undo: performUndo, redo: performRedo,
-  });
-
-  const run = (item, fromMenu) => {
-    if (!item.tool) return actions[item.id]();
-    setTool(item.tool);
-    if (item.id === 'gif' && (fromMenu || !gifs.some(g => g.id === gifPick))) chooseGif();
-  };
-
-  // Flyouts: open on hover (closes again on leaving) or with the triangle (stays open).
-  const groups = [...bar.querySelectorAll('.db-group-wrap')];
-  const closeMenu = (wrap) => {
-    clearTimeout(wrap.timer);
-    wrap.pinned = false;
-    wrap.querySelector('.db-sub-menu').classList.add('hidden');
-    wrap.classList.remove('open');
-  };
-  const closeMenus = (except) => groups.forEach(w => { if (w !== except) closeMenu(w); });
-  const openMenu = (wrap) => {
-    closeMenus(wrap);
-    clearTimeout(wrap.timer);
-    if (wrap.dataset.group === 'sticker' && !seenAnimations) {
-      seenAnimations = true;
-      persist({ seenAnimations });
-      wrap.querySelector(':scope > .db-new')?.remove();
-    }
-    const menu = wrap.querySelector('.db-sub-menu');
-    menu.classList.remove('hidden', 'flip');
-    menu.style.removeProperty('--wn-shift');
-    wrap.classList.add('open');
-    // Keep the flyout inside the window: other side if it does not fit, then shift along the bar.
-    let r = menu.getBoundingClientRect();
-    if (toolbarState.vert ? r.right > window.innerWidth : r.bottom > window.innerHeight) {
-      menu.classList.add('flip');
-      r = menu.getBoundingClientRect();
-    }
-    const [from, to, size] = toolbarState.vert ? [r.top, r.bottom, window.innerHeight] : [r.left, r.right, window.innerWidth];
-    const shift = from < 4 ? 4 - from : (to > size - 4 ? size - 4 - to : 0);
-    if (shift) menu.style.setProperty('--wn-shift', `${shift * pageZoom}px`);
-  };
-
-  groups.forEach(wrap => {
-    const group = wrap.dataset.group;
-    const main = wrap.querySelector('.db-main');
-
-    wrap.addEventListener('mouseenter', () => {
-      clearTimeout(wrap.timer);
-      if (!wrap.classList.contains('open') && !bar.classList.contains('db-dragging')) {
-        wrap.timer = setTimeout(() => openMenu(wrap), 180);
-      }
-    });
-    wrap.addEventListener('mouseleave', () => {
-      clearTimeout(wrap.timer);
-      if (!wrap.pinned) wrap.timer = setTimeout(() => closeMenu(wrap), 250);
-    });
-    wrap.querySelector('.db-caret').addEventListener('click', e => {
-      e.stopPropagation();
-      if (wrap.pinned) return closeMenu(wrap);
-      openMenu(wrap);
-      wrap.pinned = true;
-    });
-    main.addEventListener('click', e => {
-      e.stopPropagation();
-      if (group === 'color') { // choosing a colour is all this button does
-        openMenu(wrap);
-        wrap.pinned = true;
+    // Action Buttons
+    bar.querySelector('.db-min-icon').onclick = (e) => {
+      if (minIcon.dataset.dragged === 'true') {
+        minIcon.dataset.dragged = 'false';
         return;
       }
-      closeMenus();
-      run(pickedItem(group));
-    });
-    wrap.querySelector('.db-sub-menu').addEventListener('click', e => {
-      e.stopPropagation();
-      const el = e.target.closest('.db-item');
-      if (!el) return;
-      const item = TOOL_GROUPS[group].find(i => i.id === el.dataset.item);
-      closeMenu(wrap);
-      if (!item.once) {
-        toolbarPicks[group] = item.id;
-        persist({ toolbarPicks });
-        wrap.querySelectorAll('.db-item').forEach(i => i.classList.toggle('current', i === el));
-        main.innerHTML = itemIcon(item);
-        main.dataset.i18nAriaLabel = item.key;
-        if (item.tool) main.dataset.tool = item.tool;
-        else delete main.dataset.tool;
-        I18n.apply(wrap);
-        if (!item.tool) main.classList.remove('active');
-      }
-      run(item, true);
-    });
-  });
+      // 1. Ghost measurement to avoid flicker
+      const ghost = bar.cloneNode(true);
+      ghost.style.visibility = 'hidden';
+      ghost.style.position = 'absolute';
+      ghost.style.pointerEvents = 'none';
+      ghost.style.width = 'max-content';
+      ghost.style.height = 'auto';
+      ghost.classList.remove('minimized');
 
-  // Clicks outside a flyout close it; page clicks reach the document with the host as target.
-  shadow.addEventListener('click', () => closeMenus());
-  document.addEventListener('click', e => { if (e.target.id !== 'webnote-shadow-host') closeMenus(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
+      bar.parentNode.appendChild(ghost);
 
-  // Toolbar Drag Logic
-  const handle = bar.querySelector('.db-drag-handle');
-  const minIcon = bar.querySelector('.db-min-icon');
+      window.getComputedStyle(ghost).width;
 
-  const setupDrag = (dragEl) => {
-    let sX, sY, oL, oT;
-    dragEl.onmousedown = e => {
-      e.preventDefault();
-      bar.classList.add('db-dragging'); // Disable transitions while dragging
-      closeMenus();
-      sX = e.clientX; sY = e.clientY;
-      // Where the bar is now, including a centering transform that offsetLeft/Top do not contain.
-      const r = bar.getBoundingClientRect();
-      oL = r.left * pageZoom; oT = r.top * pageZoom;
-      dragEl.dataset.dragged = 'false';
-      
-      const mv = me => {
-        const dx = (me.clientX - sX) * pageZoom;
-        const dy = (me.clientY - sY) * pageZoom;
-        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-          dragEl.dataset.dragged = 'true';
+
+      const w = toolbarState.vert ? Math.max(ghost.offsetWidth, 42) : Math.max(ghost.offsetWidth, 300);
+      const h = toolbarState.vert ? Math.max(ghost.offsetHeight, 300) : Math.max(ghost.offsetHeight, 42);
+      ghost.remove();
+
+      //const w = ghost.offsetWidth;
+      //const h = ghost.offsetHeight;
+      //shadow.removeChild(ghost);
+
+      // 2. Prepare for expansion: hold the bubble size, then remove the class
+      bar.style.width = `${BUBBLE}px`;
+      bar.style.height = `${BUBBLE}px`;
+      bar.classList.remove('minimized');
+
+      void bar.offsetWidth;
+
+      // Check bounds and choose expansion direction (left if horizontal and no space right, up if vertical and no space bottom)
+      if (toolbarState.x !== null && toolbarState.y !== null) {
+        if (!toolbarState.vert) {
+          if (toolbarState.x + w > viewW()) {
+            const diff = w - BUBBLE;
+            toolbarState.x = Math.max(0, toolbarState.x - diff);
+            bar.style.left = `${toolbarState.x}px`;
+          }
+        } else {
+          if (toolbarState.y + h > viewH()) {
+            const diff = h - BUBBLE;
+            toolbarState.y = Math.max(0, toolbarState.y - diff);
+            bar.style.top = `${toolbarState.y}px`;
+          }
         }
-        // A plain click must not move anything, or the button jumps away under the pointer.
-        if (dragEl.dataset.dragged !== 'true') return;
-        bar.style.transform = 'none';
-        const nx = Math.max(0, Math.min(oL + dx, viewW() - bar.offsetWidth));
-        const ny = Math.max(0, Math.min(oT + dy, viewH() - bar.offsetHeight));
-        bar.style.left = `${nx}px`; bar.style.top = `${ny}px`;
-        toolbarState.x = nx; toolbarState.y = ny;
-      };
-      const up = () => {
-        bar.classList.remove('db-dragging'); // Re-enable transitions
-        persist({ toolbarState });
-        document.removeEventListener('mousemove', mv);
-        document.removeEventListener('mouseup', up);
-      };
-      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
-    };
-  };
-  setupDrag(handle);
-  setupDrag(minIcon); // allow dragging by the minimized icon too
+      }
 
-  bar.querySelectorAll('.db-color').forEach(sw => {
-    sw.onclick = () => {
-      bar.querySelectorAll('.db-color').forEach(s => s.classList.remove('active'));
-      sw.classList.add('active');
-      activeColor = sw.dataset.c;
-      bar.querySelector('#db-color-menu').style.color = activeColor;
-      closeMenu(sw.closest('.db-group-wrap'));
+      // Trigger CSS transition to target size
+      bar.style.width = `${w}px`;
+      bar.style.height = `${h}px`;
+
+      // 4. Clean up after animation
+      setTimeout(() => {
+        if (!bar.classList.contains('minimized')) {
+          bar.style.width = ''; bar.style.height = '';
+        }
+      }, 600);
+
+      toolbarState.min = false;
+      reanchorBar();
+      persistBar();
+      keepBarOnScreen();
     };
-  });
+
+    const clearPage = () => {
+      if (confirm(tr('confirm.clearPage'))) {
+        saveDrawingSnapshot();
+        drawings = drawings.filter(d => normUrl(d.url) !== normUrl(location.href));
+        const highlights = document.querySelectorAll('.webnote-hl');
+        highlights.forEach(h => removeHighlight(h.dataset.wn));
+        saveDrawings();
+        renderDrawings();
+      }
+    };
+    const minimize = () => {
+      // 1. Fix current size before minimizing
+      bar.style.width = bar.offsetWidth + 'px';
+      bar.style.height = bar.offsetHeight + 'px';
+      void bar.offsetWidth;
+
+      // 2. Animate to circle
+      toolbarState.min = true;
+      bar.classList.add('minimized');
+      bar.style.width = `${BUBBLE}px`;
+      bar.style.height = `${BUBBLE}px`;
+      reanchorBar();
+      keepBarOnScreen();
+
+      persistBar();
+    };
+    const toggleOrientation = () => {
+      // 1. Ghost measurement for the future layout state
+      const ghost = bar.cloneNode(true);
+      ghost.style.visibility = 'hidden';
+      ghost.style.position = 'absolute';
+      ghost.style.pointerEvents = 'none';
+      ghost.style.width = 'max-content';
+      ghost.style.height = 'auto';
+      ghost.classList.remove('minimized');
+    
+      const targetVert = !toolbarState.vert;
+      ghost.classList.toggle('vertical', targetVert);
+
+      bar.parentNode.appendChild(ghost);
+      window.getComputedStyle(ghost).width; // Force reflow
+    
+      const w = targetVert ? Math.max(ghost.offsetWidth, 42) : Math.max(ghost.offsetWidth, 300);
+      const h = targetVert ? Math.max(ghost.offsetHeight, 300) : Math.max(ghost.offsetHeight, 42);
+      ghost.remove();
+
+      // 2. Perform the toggle
+      toolbarState.vert = targetVert;
+      reanchorBar();
+      bar.classList.toggle('vertical', toolbarState.vert);
+      for (const id of ['min', 'orient']) {
+        bar.querySelectorAll(`[data-item="${id}"] > svg, [data-current="${id}"] > svg`).forEach(el => { el.outerHTML = itemIcon(ToolbarProfiles.item(id)); });
+      }
+
+      // 3. Shift position if there is not enough room at the bottom/right for the new layout
+      if (toolbarState.x !== null && toolbarState.y !== null) {
+        if (toolbarState.vert) {
+          if (toolbarState.y + h > viewH()) {
+            toolbarState.y = Math.max(0, viewH() - h);
+            bar.style.top = `${toolbarState.y}px`;
+          }
+        } else {
+          if (toolbarState.x + w > viewW()) {
+            toolbarState.x = Math.max(0, viewW() - w);
+            bar.style.left = `${toolbarState.x}px`;
+          }
+        }
+      }
+
+      persistBar();
+    };
+    const actions = {
+      new: () => createNote({ x: 60, y: 120 }),
+      list: () => toggleSidebar(),
+      clear: clearPage,
+      shot: () => startScreenshotMode(),
+      full: () => startFullPageScreenshot(),
+      crop: () => startScrollableScreenshot(),
+      video: () => startVideoRecorder(),
+      min: minimize,
+      orient: toggleOrientation,
+      hide: () => setToolbarHidden(true),
+      undo: performUndo,
+      redo: performRedo,
+    };
+    const setColor = (c) => {
+      activeColor = c;
+      bar.querySelectorAll('.db-color').forEach(s => s.classList.toggle('active', s.dataset.c === c));
+      bar.querySelectorAll('.db-colorbtn').forEach(b => b.classList.toggle('current-color', ToolbarProfiles.item(b.dataset.item || b.dataset.current).color === c));
+      const paletteButton = bar.querySelector('#db-color-menu');
+      if (paletteButton) paletteButton.style.color = c;
+    };
+    // Shortcuts of the toolbar's functions. Pressing the key of the active tool again goes back to the cursor.
+    for (const a of Shortcuts.ACTIONS) {
+      if (a.tool) shortcutActions[a.id] = () => setTool(activeTool === a.tool && a.tool !== 'cursor' ? 'cursor' : a.tool);
+    }
+    Object.assign(shortcutActions, {
+      newNote: actions.new, notesList: actions.list, shot: actions.shot, full: actions.full, crop: actions.crop,
+      video: actions.video, minimize: actions.min, undo: performUndo, redo: performRedo,
+      orientation: actions.orient, clearPage: actions.clear,
+      sticker: () => (activeTool === stickerPick().tool ? setTool('cursor') : run(stickerPick())),
+      nextColor: () => setColor(ToolbarProfiles.COLORS[(ToolbarProfiles.COLORS.indexOf(activeColor) + 1) % ToolbarProfiles.COLORS.length]),
+    });
+
+    const run = (item, fromMenu) => {
+      if (item.cat === 'sticker') sessionPicks.sticker = item.id;
+      if (item.color) return setColor(item.color);
+      if (!item.tool) return actions[item.id]();
+      setTool(item.tool);
+      if (item.id === 'gif' && (fromMenu || !gifs.some(g => g.id === gifPick))) chooseGif();
+    };
+
+    // Flyouts: open on hover (closes again on leaving) or with the triangle (stays open).
+    const groups = [...bar.querySelectorAll('.db-group-wrap')];
+    const closeMenu = (wrap) => {
+      clearTimeout(wrap.timer);
+      wrap.pinned = false;
+      wrap.querySelector('.db-sub-menu').classList.add('hidden');
+      wrap.classList.remove('open');
+    };
+    const closeMenus = (except) => groups.forEach(w => { if (w !== except) closeMenu(w); });
+    const openMenu = (wrap) => {
+      closeMenus(wrap);
+      clearTimeout(wrap.timer);
+      if (wrap.querySelector(':scope > .db-new') && !seenAnimations) {
+        seenAnimations = true;
+        persist({ seenAnimations });
+        bar.querySelectorAll('.db-group-wrap > .db-new').forEach(n => n.remove());
+      }
+      const menu = wrap.querySelector('.db-sub-menu');
+      menu.classList.remove('hidden', 'flip');
+      menu.style.removeProperty('--wn-shift');
+      wrap.classList.add('open');
+      // Keep the flyout inside the window: other side if it does not fit, then shift along the bar.
+      let r = menu.getBoundingClientRect();
+      if (toolbarState.vert ? r.right > window.innerWidth : r.bottom > window.innerHeight) {
+        menu.classList.add('flip');
+        r = menu.getBoundingClientRect();
+      }
+      const [from, to, size] = toolbarState.vert ? [r.top, r.bottom, window.innerHeight] : [r.left, r.right, window.innerWidth];
+      const shift = from < 4 ? 4 - from : (to > size - 4 ? size - 4 - to : 0);
+      if (shift) menu.style.setProperty('--wn-shift', `${shift * pageZoom}px`);
+    };
+
+    groups.forEach(wrap => {
+      const group = wrap.dataset.group;
+      const main = wrap.querySelector('.db-main');
+
+      wrap.addEventListener('mouseenter', () => {
+        clearTimeout(wrap.timer);
+        if (!wrap.classList.contains('open') && !bar.classList.contains('db-dragging')) {
+          wrap.timer = setTimeout(() => openMenu(wrap), 180);
+        }
+      });
+      wrap.addEventListener('mouseleave', () => {
+        clearTimeout(wrap.timer);
+        if (!wrap.pinned) wrap.timer = setTimeout(() => closeMenu(wrap), 250);
+      });
+      wrap.querySelector('.db-caret').addEventListener('click', e => {
+        e.stopPropagation();
+        if (wrap.pinned) return closeMenu(wrap);
+        openMenu(wrap);
+        wrap.pinned = true;
+      });
+      main.addEventListener('click', e => {
+        e.stopPropagation();
+        if (group === 'color') { // choosing a colour is all this button does
+          openMenu(wrap);
+          wrap.pinned = true;
+          return;
+        }
+        closeMenus();
+        run(ToolbarProfiles.item(main.dataset.current));
+      });
+      if (group === 'color') return;
+      wrap.querySelector('.db-sub-menu').addEventListener('click', e => {
+        e.stopPropagation();
+        const el = e.target.closest('.db-item');
+        if (!el) return;
+        const item = ToolbarProfiles.item(el.dataset.item);
+        closeMenu(wrap);
+        if (!item.once) {
+          sessionPicks[group] = item.id;
+          if (!wrap.dataset.pick) { // a default of the profile is only left for this page
+            toolbarPicks[group] = item.id;
+            persist({ toolbarPicks });
+          }
+          wrap.querySelectorAll('.db-item').forEach(i => i.classList.toggle('current', i === el));
+          main.innerHTML = itemIcon(item);
+          main.dataset.current = item.id;
+          main.dataset.i18nAriaLabel = item.key;
+          if (item.tool) main.dataset.tool = item.tool;
+          else delete main.dataset.tool;
+          main.classList.toggle('db-colorbtn', Boolean(item.color));
+          if (!item.color) main.classList.remove('current-color');
+          I18n.apply(wrap);
+          if (!item.tool) main.classList.remove('active');
+        }
+        run(item, true);
+      });
+    });
+
+    // Buttons with a function of their own
+    bar.querySelectorAll('.db-full > .db-tool[data-item]').forEach(btn => {
+      btn.onclick = () => run(ToolbarProfiles.item(btn.dataset.item));
+    });
+
+    // Clicks outside a flyout close it; page clicks reach the document with the host as target.
+    shadow.addEventListener('click', () => closeMenus(), { signal });
+    document.addEventListener('click', e => { if (e.target.id !== 'webnote-shadow-host') closeMenus(); }, { signal });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); }, { signal });
+
+    // Toolbar Drag Logic
+    const handle = bar.querySelector('.db-drag-handle');
+    const minIcon = bar.querySelector('.db-min-icon');
+
+    const setupDrag = (dragEl) => {
+      let sX, sY, oL, oT;
+      dragEl.onmousedown = e => {
+        e.preventDefault();
+        bar.classList.add('db-dragging'); // Disable transitions while dragging
+        closeMenus();
+        sX = e.clientX; sY = e.clientY;
+        // Where the bar is now, including a centering transform that offsetLeft/Top do not contain.
+        const r = bar.getBoundingClientRect();
+        oL = r.left * pageZoom; oT = r.top * pageZoom;
+        dragEl.dataset.dragged = 'false';
+      
+        const mv = me => {
+          const dx = (me.clientX - sX) * pageZoom;
+          const dy = (me.clientY - sY) * pageZoom;
+          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+            dragEl.dataset.dragged = 'true';
+          }
+          // A plain click must not move anything, or the button jumps away under the pointer.
+          if (dragEl.dataset.dragged !== 'true') return;
+          bar.style.transform = 'none';
+          const nx = Math.max(0, Math.min(oL + dx, viewW() - bar.offsetWidth));
+          const ny = Math.max(0, Math.min(oT + dy, viewH() - bar.offsetHeight));
+          bar.style.left = `${nx}px`; bar.style.top = `${ny}px`;
+          toolbarState.x = nx; toolbarState.y = ny;
+          barMoved = true;
+        };
+        const up = () => {
+          bar.classList.remove('db-dragging'); // Re-enable transitions
+          persistBar();
+          document.removeEventListener('mousemove', mv);
+          document.removeEventListener('mouseup', up);
+        };
+        document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+      };
+    };
+    setupDrag(handle);
+    setupDrag(minIcon); // allow dragging by the minimized icon too
+
+    bar.querySelectorAll('.db-color').forEach(sw => {
+      sw.onclick = () => {
+        setColor(sw.dataset.c);
+        closeMenu(sw.closest('.db-group-wrap'));
+      };
+    });
+
+  };
+  bindBar();
+
+  rebuildBar = () => {
+    barWatcher.disconnect();
+    bar.innerHTML = barMarkup();
+    bar.classList.toggle('vertical', toolbarState.vert);
+    I18n.apply(bar);
+    bindBar();
+    setTool(activeTool);
+    barWatcher.observe(shadow.querySelector('.db-layer'));
+    barWatcher.observe(bar.querySelector('.db-full'));
+    keepBarOnScreen();
+  };
 
   // Comment mode: a selected text opens the comment editor at once.
   document.addEventListener('mouseup', (e) => {
@@ -2959,7 +2935,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     const bar = shadow?.querySelector('#webnote-drawbar');
     if (bar) setToolbarHidden(bar.style.display !== 'none');
   }
-  if (msg.action === 'AUTO_SHOW_CHANGED') {
+  if (msg.action === 'AUTO_SHOW_CHANGED' && profile.start === 'auto') { // a site with its own start setting ignores it
     const autoShow = msg.value;
     const bar = shadow?.querySelector('#webnote-drawbar');
     
@@ -2979,22 +2955,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       if (bar) bar.classList.add('minimized');
     }
     
-    persist({ toolbarState });
+    persistBar();
     applyToolbarVisibility();
   }
   if (msg.action === 'BUBBLE_OPACITY_CHANGED') {
     bubbleOpacity = msg.value;
-    const host = document.querySelector('#webnote-shadow-host');
-    if (host) {
-      host.style.setProperty('--webnote-bubble-opacity', bubbleOpacity / 100);
-    }
+    refreshProfile();
+    applyBubbleStyle();
   }
   reply({ ok: true });
 });
 
 // Hiding or showing the toolbar applies to all open tabs.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.toolbarHidden) return;
+  if (area !== 'local' || !changes.toolbarHidden || profile.start !== 'auto') return;
   toolbarHidden = changes.toolbarHidden.newValue === true;
   applyToolbarVisibility();
 });
@@ -3133,7 +3107,18 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if ((changes.drawings || changes.gifs) && shadow && pageActive) renderDrawings();
   if (changes.bubbleOpacity) bubbleOpacity = changes.bubbleOpacity.newValue ?? 80;
   if (changes.bubbleColor) bubbleColor = changes.bubbleColor.newValue || '#6366f1';
-  if (changes.bubbleOpacity || changes.bubbleColor) applyBubbleStyle();
+  if (changes.toolbarProfiles) profileStore = changes.toolbarProfiles.newValue || null;
+  if (changes.bubbleOpacity || changes.bubbleColor || changes.toolbarProfiles) {
+    // The toolbar's contents and icon change at once; start, position and orientation apply to pages loaded
+    // from now on.
+    const before = JSON.stringify(profile.bar);
+    refreshProfile();
+    applyBubbleStyle();
+    if (shadow && JSON.stringify(profile.bar) !== before) {
+      sessionPicks = {};
+      rebuildBar();
+    }
+  }
   if (changes.toolbarShortcut || changes.shortcuts) chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts);
   updateActive();
 });

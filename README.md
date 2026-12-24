@@ -20,7 +20,7 @@
 - **Categories**: create colored categories in the dashboard, put each note in one, filter and group by them in the dashboard and in the notes list on the page.
 - **Comments on text and elements**: select text (or right-click an element) and choose **WebNote: Add Comment**. The text gets a small comment icon; hover the icon or the text to read the comment, click the icon to edit it. Comments support Markdown (**bold**, *italic*, ++underline++, lists, links). Every comment can get its own color (ten presets or any color you pick) and its own icon (speech bubble, info, question, link, star, flag, pin and more), so you can apply a color logic of your own; the color is used for the text, the icon, the card and the print marks.
 - **Rich notes**: add pictures, GIFs, videos, screenshots of the page and your own drawings to a note, scale them by dragging the corner and record where they came from. Pin a note to a fixed position on the page.
-- **Comment mode and shortcuts**: the toolbar has a comment mode; select text and the comment editor opens at once. Every function (tools, notes, capture, undo, comment and highlight on the selection) can get its own shortcut in the dashboard under Settings > Keyboard shortcuts.
+- **Comment mode and shortcuts**: the toolbar has a comment mode; select text and the comment editor opens at once. Every function (tools, stickers, colors, notes, capture, undo, orientation, comment and highlight on the selection) can get its own shortcut in the dashboard under Settings > Keyboard shortcuts.
 - **Print with your notes**: printing a page adds numbered marks for the comments and a section with the comments and notes (pictures and sources included) after the page. Switch it off in the dashboard settings.
 - **Text highlighter**: highlight text in several colors; highlights are saved and restored automatically.
 - **Draw and annotate**: freehand pen, rectangles, circles, lines, arrows and stickers, with undo and redo.
@@ -29,6 +29,8 @@
 - **Screenshots and screen recording**: capture an area, an element, the visible screen, a full page or a scrolling area; record a tab, a window or the screen with optional audio.
 - **Sidebar and dashboard**: search, sort and group your notes, jump back to a note, export and import a JSON backup, exclude websites.
 - **Your toolbar, your way**: drag it, switch between horizontal and vertical, minimize or hide it with your own keyboard shortcut, and pick the icon color and opacity. Related tools share one button, and the size stays the same when you zoom the page.
+- **Toolbar templates**: under Settings > Toolbar the real toolbar is the preview. Arrange it as you like: every function, down to a single sticker, color or window button, can be a button of its own or share a button with any others; drag to reorder, drop one onto another to group them, choose what a grouped button starts with and give functions shortcuts. Click the small icon to set its color and opacity. Changes apply when you press Save. Start a new template from the default or from another one, choose its websites (paste several at once), set how it starts (open, icon, hidden), its start position and orientation, and switch to it on any page with its own shortcut. The popup has a template picker for the current site.
+- **A calmer dashboard**: icon navigation with a Settings submenu (General, Toolbar, Shortcuts, Backup and data), every section can be collapsed and remembers it, and the support, privacy and version links live in the sidebar.
 - **English and German**: switch the language with the globe icon in the popup.
 
 | | |
@@ -88,6 +90,9 @@ The extension runs straight from this folder, there is no build step.
 | `print.js` | adds comments and notes to a printout |
 | `categories.js` | note categories: validation and colors (content script and dashboard) |
 | `shortcuts.js` | list of functions with shortcuts, key matching (content script and dashboard) |
+| `toolbar.js` | toolbar templates: catalog of functions, layout, default and per-site settings, builds the toolbar markup (content script, popup, dashboard) |
+| `icons.js` | all toolbar and dashboard icons |
+| `toolbar-editor.js` | the visual toolbar editor of the dashboard (preview, templates, websites) |
 | `popup.html`, `popup.js`, `popup.css` | toolbar popup |
 | `dashboard.html`, `dashboard.js`, `dashboard.css` | notes dashboard |
 | `i18n.js` | English and German strings |
@@ -98,6 +103,10 @@ The extension runs straight from this folder, there is no build step.
 | `.github/` | release pipeline, see [RELEASING.md](.github/RELEASING.md) |
 
 Contributions are welcome, see [CONTRIBUTING](.github/CONTRIBUTING.md). Please report security problems privately, see [SECURITY](.github/SECURITY.md).
+
+## Credits
+
+- The idea of a keyboard shortcut for every single function was inspired by Jiayi.
 
 ## License
 

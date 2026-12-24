@@ -19,6 +19,7 @@
   const ACTIONS = [
     { id: 'toggleToolbar', group: 'shortcut.groupGeneral', key: 'popup.toggleToolbar', def: combo('KeyW', 'Alt+W', { alt: true }) },
     { id: 'minimize', group: 'shortcut.groupGeneral', key: 'toolbar.minimize' },
+    { id: 'orientation', group: 'shortcut.groupGeneral', key: 'toolbar.orientation' },
     { id: 'newNote', group: 'shortcut.groupNotes', key: 'toolbar.newNote' },
     { id: 'notesList', group: 'shortcut.groupNotes', key: 'toolbar.allNotes' },
     { id: 'addComment', group: 'shortcut.groupSelection', key: 'shortcut.addComment', def: combo('KeyC', 'Alt+Shift+C', { alt: true, shift: true }) },
@@ -33,9 +34,12 @@
     { id: 'arrow', group: 'shortcut.groupTools', key: 'toolbar.arrow', tool: 'arrow' },
     { id: 'blur', group: 'shortcut.groupTools', key: 'toolbar.blur', tool: 'censor-glass' },
     { id: 'redact', group: 'shortcut.groupTools', key: 'toolbar.redact', tool: 'censor-solid' },
+    { id: 'sticker', group: 'shortcut.groupTools', key: 'shortcut.sticker' },
+    { id: 'nextColor', group: 'shortcut.groupTools', key: 'shortcut.nextColor' },
     { id: 'eraser', group: 'shortcut.groupTools', key: 'toolbar.eraser', tool: 'eraser' },
     { id: 'undo', group: 'shortcut.groupEdit', key: 'toolbar.undo' },
     { id: 'redo', group: 'shortcut.groupEdit', key: 'toolbar.redo' },
+    { id: 'clearPage', group: 'shortcut.groupEdit', key: 'toolbar.clearAll' },
     { id: 'shot', group: 'shortcut.groupCapture', key: 'toolbar.screenshot' },
     { id: 'full', group: 'shortcut.groupCapture', key: 'toolbar.fullPage' },
     { id: 'crop', group: 'shortcut.groupCapture', key: 'toolbar.scrollCrop' },
@@ -85,5 +89,5 @@
     return other ? other.id : null;
   }
 
-  root.WebNoteShortcuts = { ACTIONS, fromEvent, resolve, match, conflict, same };
+  root.WebNoteShortcuts = { ACTIONS, fromEvent, resolve, match, conflict, same, hits };
 })(typeof self !== 'undefined' ? self : globalThis);

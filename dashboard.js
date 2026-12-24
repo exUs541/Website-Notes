@@ -7,6 +7,10 @@ const byId = (id) => document.getElementById(id);
 // Trash can icon for delete buttons (fixed markup, no user data); the button carries the text as label and tooltip.
 const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
 const Cats = window.WebNoteCategories;
+const Toolbar = window.WebNoteToolbar;
+const ToolbarEditor = window.WebNoteToolbarEditor;
+const ICONS = window.WebNoteIcons;
+const UI = window.WebNoteUI;
 let notes = [];
 let categories = []; // [{ id, name, color }], see categories.js
 let categoryFilter = 'all'; // 'all', 'none' (no category) or a category id
@@ -32,6 +36,99 @@ function renderAll() {
 const WRITER = Math.random().toString(36).slice(2);
 let writes = 0;
 function store(items) { return chrome.storage.local.set({ ...items, lastWrite: { by: WRITER, n: ++writes } }); }
+
+// ── Navigation, icons and collapsible panels ───────────────────────────────
+// What the user left open or closed and the page they were on are remembered (storage `dashboardUi`).
+let ui = { collapsed: {}, tab: 'all-notes' };
+const saveUi = () => chrome.storage.local.set({ dashboardUi: ui });
+
+// Puts the dashboard icons in their places: <span data-icon="name">.
+function fillIcons(root = document) {
+  root.querySelectorAll('[data-icon]').forEach((node) => { node.innerHTML = UI[node.dataset.icon] || ICONS[node.dataset.icon] || ''; });
+}
+
+// A section with a title that folds in and out. `body` is its content; the state is saved under `id`.
+function makePanel(id, title, iconName, body) {
+  const section = document.createElement('section');
+  section.className = 'panel';
+  section.dataset.panel = id;
+  const head = document.createElement('button');
+  head.type = 'button';
+  head.className = 'panel-head';
+  if (iconName) { const i = document.createElement('span'); i.className = 'ico'; i.dataset.icon = iconName; head.appendChild(i); }
+  const h = document.createElement('h3');
+  h.className = 'group-title';
+  h.textContent = title;
+  const chev = document.createElement('span');
+  chev.className = 'ico chev';
+  chev.dataset.icon = 'chevronDown';
+  head.append(h, chev);
+  const content = document.createElement('div');
+  content.className = 'panel-body';
+  content.appendChild(body);
+  section.append(head, content);
+  wirePanel(section);
+  fillIcons(section);
+  return section;
+}
+
+// Makes a panel fold: its first button is the title, `.panel-body` the part that hides.
+function wirePanel(section) {
+  const head = section.querySelector(':scope > .panel-head');
+  const apply = () => {
+    const closed = ui.collapsed[section.dataset.panel] === true;
+    section.classList.toggle('collapsed', closed);
+    head.setAttribute('aria-expanded', String(!closed));
+  };
+  head.onclick = () => {
+    const closed = !(ui.collapsed[section.dataset.panel] === true);
+    if (closed) ui.collapsed[section.dataset.panel] = true; else delete ui.collapsed[section.dataset.panel];
+    apply();
+    saveUi();
+  };
+  apply();
+}
+
+// The panels written in dashboard.html: the title becomes the button, the rest folds.
+document.querySelectorAll('section.panel[data-panel]').forEach((section) => {
+  const title = section.querySelector(':scope > .group-title');
+  const head = document.createElement('button');
+  head.type = 'button';
+  head.className = 'panel-head';
+  const chev = document.createElement('span');
+  chev.className = 'ico chev';
+  chev.dataset.icon = 'chevronDown';
+  title.replaceWith(head);
+  head.append(title, chev);
+  const body = document.createElement('div');
+  body.className = 'panel-body';
+  body.append(...section.querySelectorAll(':scope > :not(.panel-head)'));
+  section.appendChild(body);
+  wirePanel(section);
+});
+
+const SETTINGS_TABS = ['settings-general', 'settings-toolbar', 'settings-shortcuts', 'settings-data'];
+const settingsParent = document.querySelector('.nav-parent');
+function showTab(id) {
+  if (!document.getElementById(id)) id = 'all-notes';
+  document.querySelectorAll('.tab-content').forEach((tab) => tab.classList.toggle('active', tab.id === id));
+  document.querySelectorAll('.nav-btn[data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === id));
+  const inSettings = SETTINGS_TABS.includes(id);
+  settingsParent.classList.toggle('active-parent', inSettings);
+  if (inSettings) { setSettingsOpen(true); ui.lastSettings = id; }
+  ui.tab = id;
+  saveUi();
+}
+function setSettingsOpen(open) {
+  byId('nav-settings').hidden = !open;
+  settingsParent.setAttribute('aria-expanded', String(open));
+}
+document.querySelectorAll('.nav-btn[data-tab]').forEach((btn) => { btn.onclick = () => showTab(btn.dataset.tab); });
+settingsParent.onclick = () => {
+  const open = byId('nav-settings').hidden;
+  setSettingsOpen(open);
+  if (open && !SETTINGS_TABS.includes(ui.tab)) showTab(ui.lastSettings || 'settings-general');
+};
 
 // Styles of the pictures and videos inside notes (the same ones the web pages use).
 const figureStyle = document.createElement('style');
@@ -76,16 +173,6 @@ function sanitizeHtml(html) {
   });
   return doc.body.innerHTML;
 }
-
-// Tab Switching
-document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(btn.dataset.tab).classList.add('active');
-  };
-});
 
 // Notes Render
 const plainText = (html) => new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent;
@@ -420,13 +507,10 @@ document.getElementById('new-rule').addEventListener('keydown', (e) => { if (e.k
 // ── Settings ─────────────────────────────────────────────────────────────
 
 async function renderSettings() {
-  const s = await chrome.storage.local.get(['extensionEnabled', 'autoShowFAB', 'bubbleOpacity', 'printAnnotations']);
+  const s = await chrome.storage.local.get(['extensionEnabled', 'autoShowFAB', 'printAnnotations']);
   byId('set-enabled').checked = s.extensionEnabled !== false;
   byId('set-autoshow').checked = s.autoShowFAB !== false;
   byId('set-print').checked = s.printAnnotations !== false;
-  const opacity = s.bubbleOpacity ?? 80;
-  byId('set-opacity').value = opacity;
-  byId('set-opacity-val').textContent = `${byId('set-opacity').value}%`;
   byId('set-language').value = I18n.language;
 }
 
@@ -439,19 +523,30 @@ byId('set-language').onchange = (e) => I18n.setLanguage(e.target.value);
 byId('set-enabled').onchange = (e) => store({ extensionEnabled: e.target.checked });
 byId('set-autoshow').onchange = (e) => store({ autoShowFAB: e.target.checked });
 byId('set-print').onchange = (e) => store({ printAnnotations: e.target.checked });
-byId('set-opacity').oninput = (e) => {
-  byId('set-opacity-val').textContent = `${e.target.value}%`;
-  store({ bubbleOpacity: Number(e.target.value) });
-};
+
+// ── Toolbar ──────────────────────────────────────────────────────────────
+// The editor is in toolbar-editor.js.
+async function loadToolbar() {
+  ToolbarEditor.reload(await chrome.storage.local.get(['toolbarProfiles', 'bubbleColor', 'bubbleOpacity']));
+}
+
+// "dashboard.html#toolbar=example.com": the popup opens the toolbar page on the template of a site.
+function openFromLink() {
+  const match = /^#toolbar(?:=(.*))?$/.exec(location.hash);
+  if (!match) return false;
+  showTab('settings-toolbar');
+  if (match[1]) ToolbarEditor.showSite(decodeURIComponent(match[1]));
+  return true;
+}
 
 // ── Keyboard shortcuts ───────────────────────────────────────────────────
 // One row per function; the content script listens for the keys (see shortcuts.js).
 const Shortcuts = window.WebNoteShortcuts;
 let shortcutMap = Shortcuts.resolve();
-let recordingId = null;
 
 async function loadShortcuts() {
   shortcutMap = Shortcuts.resolve(await chrome.storage.local.get(['toolbarShortcut', 'shortcuts']));
+  ToolbarEditor.setActionMap(shortcutMap);
   renderShortcuts();
 }
 
@@ -466,71 +561,57 @@ async function saveShortcut(id, sc) {
   await loadShortcuts();
 }
 
-const shortcutRows = new Map(); // action id -> { btn, note }
+const shortcutRows = new Map(); // action id -> shortcut field
 
 // Shows the current state in the rows that exist; the rows are only rebuilt by buildShortcuts().
-function renderShortcuts(message) {
+function renderShortcuts() {
   if (!shortcutRows.size) buildShortcuts();
-  for (const [id, { btn, note }] of shortcutRows) {
-    const recording = recordingId === id;
-    btn.classList.toggle('recording', recording);
-    btn.textContent = recording ? t('popup.shortcutPress') : (shortcutMap[id]?.label || t('popup.shortcutNone'));
-    note.textContent = message && message.id === id ? message.text : '';
-    note.hidden = !note.textContent;
-  }
+  for (const field of shortcutRows.values()) field.refresh();
+}
+
+// The icon of every function that has one in the toolbar, to find it in the list.
+function shortcutIcons() {
+  const icons = {};
+  for (const item of Toolbar.allItems()) if (item.sc && !icons[item.sc]) icons[item.sc] = Toolbar.itemIcon(item, false);
+  icons.addComment = ICONS.comment;
+  icons.addHighlight = ICONS.highlighter;
+  icons.toggleToolbar = UI.toolbar;
+  icons.orientation = ICONS.vert;
+  icons.minimize = ICONS.left;
+  return icons;
 }
 
 function buildShortcuts() {
   const list = byId('shortcut-list');
   list.replaceChildren();
   shortcutRows.clear();
+  const icons = shortcutIcons();
   let group = null;
   let box = null;
+  const flush = () => { if (box) list.append(makePanel(`shortcuts-${group}`, t(group), null, box)); };
   for (const action of Shortcuts.ACTIONS) {
     if (action.group !== group) {
+      flush();
       group = action.group;
-      const title = document.createElement('h4');
-      title.className = 'shortcut-group';
-      title.textContent = t(group);
       box = document.createElement('div');
       box.className = 'setting-group';
-      list.append(title, box);
     }
     const row = document.createElement('div');
     row.className = 'setting-item';
     const info = document.createElement('div');
-    info.className = 'setting-info';
+    info.className = 'setting-info with-icon';
+    const ico = document.createElement('span');
+    ico.className = 'ico fn-ico';
+    ico.innerHTML = icons[action.id] || '';
     const name = document.createElement('h4');
     name.textContent = t(action.key);
-    info.appendChild(name);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'shortcut';
-    const note = document.createElement('p');
-    note.className = 'shortcut-msg';
-    note.hidden = true;
-    btn.onclick = () => { recordingId = action.id; renderShortcuts(); };
-    btn.onblur = () => { if (recordingId === action.id) { recordingId = null; renderShortcuts(); } };
-    btn.onkeydown = (e) => {
-      if (recordingId !== action.id) return;
-      e.preventDefault();
-      if (e.key === 'Escape') { recordingId = null; renderShortcuts(); return; }
-      if (e.key === 'Backspace' || e.key === 'Delete') { recordingId = null; saveShortcut(action.id, null); return; }
-      const sc = Shortcuts.fromEvent(e);
-      if (sc === 'modifier') return;
-      if (sc === 'needsModifier') { renderShortcuts({ id: action.id, text: t('popup.shortcutNeedsModifier') }); return; }
-      const other = Shortcuts.conflict(shortcutMap, action.id, sc);
-      if (other) {
-        renderShortcuts({ id: action.id, text: t('shortcut.taken', { name: t(Shortcuts.ACTIONS.find((a) => a.id === other).key) }) });
-        return;
-      }
-      recordingId = null;
-      saveShortcut(action.id, sc);
-    };
-    row.append(info, btn, note);
+    info.append(ico, name);
+    const field = ToolbarEditor.shortcutField(`a:${action.id}`, () => shortcutMap[action.id], (sc) => saveShortcut(action.id, sc));
+    row.append(info, field);
     box.appendChild(row);
-    shortcutRows.set(action.id, { btn, note });
+    shortcutRows.set(action.id, field);
   }
+  flush();
 }
 
 byId('shortcuts-reset').onclick = async () => {
@@ -669,6 +750,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || changes.lastWrite?.newValue?.by === WRITER) return;
   if (changes.extensionEnabled || changes.autoShowFAB || changes.bubbleOpacity || changes.printAnnotations) renderSettings();
   if (changes.toolbarShortcut || changes.shortcuts) loadShortcuts();
+  if (changes.toolbarProfiles || changes.bubbleColor || changes.bubbleOpacity) loadToolbar();
   if (changes.notes) notes = changes.notes.newValue || [];
   if (changes.media) media = changes.media.newValue || {};
   if (changes.rules) rules = changes.rules.newValue || { hiddenUrls: [] };
@@ -683,6 +765,8 @@ I18n.onChange(() => {
   renderSettings();
   buildShortcuts();
   renderShortcuts();
+  fillIcons();
+  ToolbarEditor.refreshLanguage();
 });
 
 (async () => {
@@ -690,7 +774,13 @@ I18n.onChange(() => {
     await I18n.init();
     I18n.apply(document);
     byId('app-version').textContent = `WebNote v${chrome.runtime.getManifest().version}`;
-    await Promise.all([loadData(), renderSettings(), loadShortcuts()]);
+    const saved = await chrome.storage.local.get('dashboardUi');
+    if (saved.dashboardUi && typeof saved.dashboardUi === 'object') ui = { collapsed: {}, ...saved.dashboardUi };
+    fillIcons();
+    document.querySelectorAll('section.panel[data-panel]').forEach(wirePanel);
+    ToolbarEditor.init({ root: byId('tb-root'), store, saveShortcut, panel: makePanel });
+    await Promise.all([loadData(), renderSettings(), loadShortcuts(), loadToolbar()]);
+    openFromLink() || showTab(ui.tab);
   } finally {
     document.documentElement.classList.remove('i18n-loading');
   }

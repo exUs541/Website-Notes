@@ -166,3 +166,9 @@ input[type="range"] { flex: 1; min-width: 0; margin: 0; accent-color: var(--acce
   .support-btn svg { color: #fb7185; }
   .support-btn:hover svg { color: var(--on-accent); }
 }
+
+.template-ctl { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.template-ctl select { max-width: 150px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.template-ctl select:disabled { opacity: .5; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.icon-btn:hover { background: var(--hover); color: var(--text); }
