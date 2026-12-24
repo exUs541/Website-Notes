@@ -532,11 +532,18 @@ async function loadStyles(style) {
 
 // The toolbar is built from the profile of this site (see toolbar.js). A click on a group's button uses the
 // function shown on it; hovering it or clicking the small triangle lists the others.
-const groupItems = (group) => ToolbarProfiles.visibleItems(group, profile);
 // The function on a group's button: the one chosen on this page, else the default of the profile, else the
 // one chosen last.
-const preferred = (group) => [sessionPicks[group], profile.picks[group], toolbarPicks[group]];
-const pickedItem = (group) => ToolbarProfiles.pickedItem(group, profile, ...preferred(group));
+const preferred = (part) => {
+  const key = ToolbarProfiles.groupKey(part);
+  return [sessionPicks[key], part.pick, toolbarPicks[key], ...Object.values(toolbarPicks)];
+};
+// The sticker the sticker shortcut places.
+const stickerPick = () => {
+  const part = (profile.bar || []).find((p) => p !== 'sep' && ToolbarProfiles.idsOf(p).some((id) => ToolbarProfiles.item(id).cat === 'sticker'));
+  const ids = [sessionPicks.sticker, part?.pick, toolbarPicks.sticker, ...(part ? ToolbarProfiles.idsOf(part) : [])];
+  return ids.map((id) => ToolbarProfiles.item(id)).find((i) => i?.cat === 'sticker') || ToolbarProfiles.item('star');
+};
 const itemIcon = (item) => ToolbarProfiles.itemIcon(item, toolbarState.vert);
 const barMarkup = () => ToolbarProfiles.markup(profile, { vert: toolbarState.vert, color: activeColor, showNew: !seenAnimations, prefer: preferred });
 
@@ -2304,9 +2311,6 @@ function setupDrawingBoard(svg, bar) {
     binding = new AbortController();
     const { signal } = binding;
 
-    bar.querySelectorAll('.db-tool[data-tool]:not(.db-main):not(.db-item)').forEach(btn => {
-      btn.onclick = () => setTool(btn.dataset.tool);
-    });
 
     // Action Buttons
     bar.querySelector('.db-min-icon').onclick = (e) => {
@@ -2427,11 +2431,9 @@ function setupDrawingBoard(svg, bar) {
       toolbarState.vert = targetVert;
       reanchorBar();
       bar.classList.toggle('vertical', toolbarState.vert);
-      ToolbarProfiles.groupItems('window').forEach(item => {
-        const el = bar.querySelector(`[data-item="${item.id}"]`);
-        el.querySelector('svg').outerHTML = itemIcon(item);
-      });
-      bar.querySelector('[data-group="window"] .db-main').innerHTML = itemIcon(pickedItem('window'));
+      for (const id of ['min', 'orient']) {
+        bar.querySelectorAll(`[data-item="${id}"] > svg, [data-current="${id}"] > svg`).forEach(el => { el.outerHTML = itemIcon(ToolbarProfiles.item(id)); });
+      }
 
       // 3. Shift position if there is not enough room at the bottom/right for the new layout
       if (toolbarState.x !== null && toolbarState.y !== null) {
@@ -2450,11 +2452,6 @@ function setupDrawingBoard(svg, bar) {
 
       persistBar();
     };
-    const undoBtn = bar.querySelector('.db-btn-undo');
-    const redoBtn = bar.querySelector('.db-btn-redo');
-    if (undoBtn) undoBtn.onclick = performUndo;
-    if (redoBtn) redoBtn.onclick = performRedo;
-
     const actions = {
       new: () => createNote({ x: 60, y: 120 }),
       list: () => toggleSidebar(),
@@ -2466,6 +2463,15 @@ function setupDrawingBoard(svg, bar) {
       min: minimize,
       orient: toggleOrientation,
       hide: () => setToolbarHidden(true),
+      undo: performUndo,
+      redo: performRedo,
+    };
+    const setColor = (c) => {
+      activeColor = c;
+      bar.querySelectorAll('.db-color').forEach(s => s.classList.toggle('active', s.dataset.c === c));
+      bar.querySelectorAll('.db-colorbtn').forEach(b => b.classList.toggle('current-color', ToolbarProfiles.item(b.dataset.item || b.dataset.current).color === c));
+      const paletteButton = bar.querySelector('#db-color-menu');
+      if (paletteButton) paletteButton.style.color = c;
     };
     // Shortcuts of the toolbar's functions. Pressing the key of the active tool again goes back to the cursor.
     for (const a of Shortcuts.ACTIONS) {
@@ -2475,14 +2481,13 @@ function setupDrawingBoard(svg, bar) {
       newNote: actions.new, notesList: actions.list, shot: actions.shot, full: actions.full, crop: actions.crop,
       video: actions.video, minimize: actions.min, undo: performUndo, redo: performRedo,
       orientation: actions.orient, clearPage: actions.clear,
-      sticker: () => (activeTool === pickedItem('sticker').tool ? setTool('cursor') : run(pickedItem('sticker'))),
-      nextColor: () => {
-        const swatches = [...bar.querySelectorAll('.db-color')];
-        swatches[(swatches.findIndex((s) => s.classList.contains('active')) + 1) % swatches.length]?.click();
-      },
+      sticker: () => (activeTool === stickerPick().tool ? setTool('cursor') : run(stickerPick())),
+      nextColor: () => setColor(ToolbarProfiles.COLORS[(ToolbarProfiles.COLORS.indexOf(activeColor) + 1) % ToolbarProfiles.COLORS.length]),
     });
 
     const run = (item, fromMenu) => {
+      if (item.cat === 'sticker') sessionPicks.sticker = item.id;
+      if (item.color) return setColor(item.color);
       if (!item.tool) return actions[item.id]();
       setTool(item.tool);
       if (item.id === 'gif' && (fromMenu || !gifs.some(g => g.id === gifPick))) chooseGif();
@@ -2500,10 +2505,10 @@ function setupDrawingBoard(svg, bar) {
     const openMenu = (wrap) => {
       closeMenus(wrap);
       clearTimeout(wrap.timer);
-      if (wrap.dataset.group === 'sticker' && !seenAnimations) {
+      if (wrap.querySelector(':scope > .db-new') && !seenAnimations) {
         seenAnimations = true;
         persist({ seenAnimations });
-        wrap.querySelector(':scope > .db-new')?.remove();
+        bar.querySelectorAll('.db-group-wrap > .db-new').forEach(n => n.remove());
       }
       const menu = wrap.querySelector('.db-sub-menu');
       menu.classList.remove('hidden', 'flip');
@@ -2548,30 +2553,39 @@ function setupDrawingBoard(svg, bar) {
           return;
         }
         closeMenus();
-        run(pickedItem(group));
+        run(ToolbarProfiles.item(main.dataset.current));
       });
+      if (group === 'color') return;
       wrap.querySelector('.db-sub-menu').addEventListener('click', e => {
         e.stopPropagation();
         const el = e.target.closest('.db-item');
         if (!el) return;
-        const item = ToolbarProfiles.groupItems(group).find(i => i.id === el.dataset.item);
+        const item = ToolbarProfiles.item(el.dataset.item);
         closeMenu(wrap);
         if (!item.once) {
           sessionPicks[group] = item.id;
-          if (!profile.picks[group]) { // a default of the profile is only left for this page
+          if (!wrap.dataset.pick) { // a default of the profile is only left for this page
             toolbarPicks[group] = item.id;
             persist({ toolbarPicks });
           }
           wrap.querySelectorAll('.db-item').forEach(i => i.classList.toggle('current', i === el));
           main.innerHTML = itemIcon(item);
+          main.dataset.current = item.id;
           main.dataset.i18nAriaLabel = item.key;
           if (item.tool) main.dataset.tool = item.tool;
           else delete main.dataset.tool;
+          main.classList.toggle('db-colorbtn', Boolean(item.color));
+          if (!item.color) main.classList.remove('current-color');
           I18n.apply(wrap);
           if (!item.tool) main.classList.remove('active');
         }
         run(item, true);
       });
+    });
+
+    // Buttons with a function of their own
+    bar.querySelectorAll('.db-full > .db-tool[data-item]').forEach(btn => {
+      btn.onclick = () => run(ToolbarProfiles.item(btn.dataset.item));
     });
 
     // Clicks outside a flyout close it; page clicks reach the document with the host as target.
@@ -2624,10 +2638,7 @@ function setupDrawingBoard(svg, bar) {
 
     bar.querySelectorAll('.db-color').forEach(sw => {
       sw.onclick = () => {
-        bar.querySelectorAll('.db-color').forEach(s => s.classList.remove('active'));
-        sw.classList.add('active');
-        activeColor = sw.dataset.c;
-        bar.querySelector('#db-color-menu').style.color = activeColor;
+        setColor(sw.dataset.c);
         closeMenu(sw.closest('.db-group-wrap'));
       };
     });
@@ -3054,10 +3065,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.bubbleOpacity || changes.bubbleColor || changes.toolbarProfiles) {
     // The toolbar's contents and icon change at once; start, position and orientation apply to pages loaded
     // from now on.
-    const before = JSON.stringify([profile.layout, profile.picks, profile.hiddenItems]);
+    const before = JSON.stringify(profile.bar);
     refreshProfile();
     applyBubbleStyle();
-    if (shadow && JSON.stringify([profile.layout, profile.picks, profile.hiddenItems]) !== before) {
+    if (shadow && JSON.stringify(profile.bar) !== before) {
       sessionPicks = {};
       rebuildBar();
     }

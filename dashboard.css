@@ -270,11 +270,10 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .detail-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .detail-head + .detail-row { border-top: 0; }
 .detail-label { font-weight: 550; }
-.detail-cols, .detail-item { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px 150px; align-items: center; gap: 8px; }
+.detail-cols, .detail-item { display: grid; grid-template-columns: minmax(0, 1fr) 64px 130px 132px; align-items: center; gap: 8px; }
 .detail-cols { padding: 4px 0; color: var(--muted); font-size: 12px; text-align: center; border-bottom: 1px solid var(--line); }
 .detail-list { max-height: 340px; overflow-y: auto; }
 .detail-item { padding: 5px 0; border-bottom: 1px solid var(--line); }
-.detail-item.off .item-name { opacity: .5; }
 .detail-item .shortcut-field { align-items: stretch; }
 .detail-item .shortcut { min-width: 0; width: 100%; }
 .detail-section { padding: 10px 0 4px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
@@ -310,5 +309,34 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 #tb-sites .tb-chips { margin: 4px 0; }
 @media (max-width: 860px) {
   .setting-item { flex-wrap: wrap; }
-  .detail-cols, .detail-item { grid-template-columns: minmax(0, 1fr) 54px 54px 120px; }
+  .detail-cols, .detail-item { grid-template-columns: minmax(0, 1fr) 54px 110px 132px; }
 }
+
+/* The settings pages sit in the middle of the window */
+.tab-content[id^="settings-"] > *, #settings-toolbar #tb-root > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+#tb-root { max-width: none; }
+.panel[hidden] { display: none; }
+.tb-save { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 4px; padding: 8px 0; background: var(--page); }
+.save-state { color: var(--muted); font-size: 12px; }
+.tb-save.dirty .save-state { color: var(--accent); font-weight: 600; }
+.save-btn { width: 44px; height: 36px; padding: 0; }
+.save-btn:disabled { opacity: .4; cursor: default; }
+.tb-save .tool-btn { flex-shrink: 0; }
+.tabs { justify-content: center; }
+.tab-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 11px; line-height: 18px; }
+.tb-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.tb-base[hidden] { display: none; }
+.head-row { justify-content: center; }
+.tb-head > p, #tb-root .tb-head .muted.small { text-align: center; }
+.head-actions { margin-left: 0; }
+.tb-detail { margin-top: 12px; }
+.tb-palette { display: flex; flex-direction: column; gap: 8px; }
+.palette-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; gap: 8px; }
+.palette-cat { padding-top: 7px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.tb-chip.compact { padding: 6px; }
+.tb-chip .db-art { width: 18px; height: 18px; }
+.tb-chip .db-swatch, .item-name .db-swatch, .detail-head .db-swatch { display: block; width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+.tb-select { max-width: 320px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.row-actions { display: flex; justify-content: flex-end; gap: 2px; }
+.row-actions .tool-btn { width: 30px; height: 30px; }
+.detail-head .db-art { width: 22px; height: 22px; }

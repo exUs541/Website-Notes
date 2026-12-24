@@ -361,12 +361,7 @@ function renderShortcuts() {
 // The icon of every function that has one in the toolbar, to find it in the list.
 function shortcutIcons() {
   const icons = {};
-  for (const slot of Object.values(Toolbar.SLOTS)) {
-    if (slot.sc) icons[slot.sc] = ICONS[slot.icon];
-  }
-  for (const group of Toolbar.GROUP_IDS) {
-    for (const item of Toolbar.groupItems(group)) if (!icons[item.sc]) icons[item.sc] = Toolbar.itemIcon(item, false);
-  }
+  for (const item of Toolbar.allItems()) if (item.sc && !icons[item.sc]) icons[item.sc] = Toolbar.itemIcon(item, false);
   icons.addComment = ICONS.comment;
   icons.addHighlight = ICONS.highlighter;
   icons.toggleToolbar = UI.toolbar;
