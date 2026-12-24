@@ -41,7 +41,7 @@
     return node;
   }
   const icon = (name, cls = '') => el('span', { class: `ico ${cls}`.trim(), html: UI[name] || ICONS[name] || '', 'aria-hidden': 'true' });
-  const iconBtn = (name, label, onclick, extra = {}) => el('button', { type: 'button', class: `icon-btn ${extra.class || ''}`.trim(), title: label, 'aria-label': label, onclick, disabled: extra.disabled }, icon(name));
+  const iconBtn = (name, label, onclick, extra = {}) => el('button', { type: 'button', class: `tool-btn ${extra.class || ''}`.trim(), title: label, 'aria-label': label, onclick, disabled: extra.disabled }, icon(name));
 
   // ── Data ────────────────────────────────────────────────────────────────
   async function save() {

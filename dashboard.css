@@ -184,10 +184,10 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .ico svg { width: 18px; height: 18px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn .ico svg { width: 16px; height: 16px; }
-.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transition: background .15s ease, color .15s ease; }
-.icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-.icon-btn.danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
-.icon-btn:disabled { opacity: .35; cursor: default; }
+.tool-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transition: background .15s ease, color .15s ease; }
+.tool-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.tool-btn.danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.tool-btn:disabled { opacity: .35; cursor: default; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .spacer { flex: 1; }
