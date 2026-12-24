@@ -55,15 +55,15 @@ const checks = [
 
   // Comments, rich notes, printing
   ['Comment context menu entry present',                    bg.includes('add-comment') && code.includes("msg.action === 'ADD_COMMENT'")],
-  ['Comments, print and media scripts load before content.js', /"richtext\.js", "comments\.js", "print\.js", "drawpad\.js", "shortcuts\.js", "toolbar\.js", "content\.js"/.test(mf)],
+  ['Comments, print and media scripts load before content.js', /"effects\.js", "icons\.js", "richtext\.js", "comments\.js", "print\.js", "drawpad\.js", "shortcuts\.js", "toolbar\.js", "content\.js"/.test(mf)],
   ['Comment text is escaped before Markdown is applied',    fs.readFileSync('richtext.js', 'utf8').includes('inlineMarkdown(escapeHtml(')],
   ['Note bodies are sanitized on render and saved without media data', code.includes('Rich.sanitizeNoteHtml(note.content)') && code.includes('Rich.serialize(nb)')],
   ['Printing adds comments and notes before and removes them after', fs.readFileSync('print.js', 'utf8').includes("'beforeprint'") && fs.readFileSync('print.js', 'utf8').includes("'afterprint'")],
-  ['Comment mode in the toolbar opens the editor on a selection', code.includes("activeTool !== 'comment'") && code.includes("direct('comment'")],
+  ['Comment mode in the toolbar opens the editor on a selection', code.includes("activeTool !== 'comment'") && fs.readFileSync('toolbar.js', 'utf8').includes("tool: 'comment'")],
   ['Every toolbar function can get a shortcut (shortcuts.js)', fs.readFileSync('shortcuts.js', 'utf8').includes("id: 'shot'") && code.includes('Shortcuts.match(e, shortcutMap)') && /"drawpad\.js", "shortcuts\.js", "toolbar\.js", "content\.js"/.test(mf)],
-  ['Toolbar profiles load before content.js and popup injection', /"shortcuts\.js", "toolbar\.js", "content\.js"/.test(mf) && fs.readFileSync('popup.js', 'utf8').split("'toolbar.js', 'content.js'").length === 3],
-  ['Toolbar profile: start, placement, parts and persistence are applied', code.includes('applyProfileStart()') && code.includes('applyProfilePlacement()') && code.includes('applyBarParts()') && code.includes('function persistBar()') && !code.includes('persist({ toolbarState })')],
-  ['Dashboard edits the default and per-site toolbar profiles', fs.readFileSync('dashboard.js', 'utf8').includes('saveToolbarField') && fs.readFileSync('dashboard.html', 'utf8').includes('id="toolbar-settings"')],
+  ['Toolbar profiles load before content.js and in the popup', /"shortcuts\.js", "toolbar\.js", "content\.js"/.test(mf) && fs.readFileSync('popup.js', 'utf8').split("'toolbar.js', 'content.js'").length === 3 && fs.readFileSync('popup.html', 'utf8').includes('src="toolbar.js"')],
+  ['Toolbar template: start, placement, layout, shortcut and persistence are applied', code.includes('applyProfileStart()') && code.includes('applyProfilePlacement()') && code.includes('rebuildBar = () =>') && code.includes('function toggleTemplate(') && code.includes('function persistBar()') && code.includes('persist({ toolbarState: out })') && !code.includes('persist({ toolbarState })')],
+  ['Dashboard has a collapsible sidebar, the toolbar editor and the shortcuts page', fs.readFileSync('dashboard.html', 'utf8').includes('id="tb-root"') && fs.readFileSync('dashboard.html', 'utf8').includes('id="settings-shortcuts"') && fs.readFileSync('dashboard.js', 'utf8').includes('dashboardUi') && fs.existsSync('toolbar-editor.js') && fs.existsSync('icons.js')],
   ['unlimitedStorage Permission (pictures and videos in notes)', mf.includes('"unlimitedStorage"')],
 
   // Manifest
@@ -73,24 +73,40 @@ const checks = [
 ];
 
 
-// ── Toolbar profiles (toolbar.js): behaviour ────────────────────────────
-const TP = (() => { const g = {}; new Function('self', fs.readFileSync('toolbar.js', 'utf8'))(g); return g.WebNoteToolbar; })();
-const SC = (() => { const g = {}; new Function('self', fs.readFileSync('shortcuts.js', 'utf8'))(g); return g.WebNoteShortcuts; })();
+// ── Toolbar templates (toolbar.js): behaviour ───────────────────────────
+const load = (file, globals) => { const g = { ...globals }; new Function('self', fs.readFileSync(file, 'utf8'))(g); return g; };
+const WNEffects = new Function(fs.readFileSync('effects.js', 'utf8') + ';return WNEffects;')();
+const TP = load('toolbar.js', { WNEffects, WebNoteIcons: new Proxy({}, { get: () => '<svg></svg>' }) }).WebNoteToolbar;
+const SC = load('shortcuts.js', {}).WebNoteShortcuts;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const sites = { 'example.com': { start: 'minimized', hiddenGroups: ['capture', 'sticker'], iconColor: '#FF0000' }, 'docs.example.com': { position: 'top-right' } };
-const data = { toolbarProfiles: { default: { orientation: 'vertical', iconColor: '#000000' }, sites }, bubbleColor: '#22c55e', bubbleOpacity: 55 };
+const stored = {
+  default: { orientation: 'vertical', iconColor: '#000000' },
+  templates: [
+    { id: 'a', name: 'Work', sites: ['example.com', 'www.Example.org'], start: 'minimized', layout: ['notes', 'draw'], picks: { draw: 'rect' }, iconColor: '#FF0000', shortcut: { code: 'KeyT', alt: true, label: 'Alt+T' } },
+    { id: 'b', name: 'Docs', sites: ['docs.example.com', 'example.com'], position: 'top-right' },
+  ],
+};
+const data = { toolbarProfiles: stored, bubbleColor: '#22c55e', bubbleOpacity: 55 };
 const here = TP.resolve(data, 'www.Example.com');
 const sub = TP.resolve(data, 'docs.example.com');
+const norm = TP.normalize(stored);
+const early = TP.normalize({ sites: { 'a.com': { start: 'open', hiddenGroups: ['undo'] } } });
 const unitChecks = [
-  ['Toolbar profile: defaults equal the old behaviour', same(TP.resolve({}, 'a.com').profile, { start: 'auto', position: 'last', orientation: 'last', hiddenGroups: [], iconColor: '#6366f1', iconOpacity: 80 })],
-  ['Toolbar profile: the default takes the popup icon settings, not its own', here.profile.iconOpacity === 55 && TP.resolve(data, 'other.org').profile.iconColor === '#22c55e'],
-  ['Toolbar profile: a site overrides only what it stores', here.site === 'example.com' && here.profile.start === 'minimized' && here.profile.orientation === 'vertical' && here.profile.iconColor === '#ff0000' && same(here.profile.hiddenGroups, ['sticker', 'capture'])],
-  ['Toolbar profile: a subdomain entry wins over its domain, subdomains of a domain inherit it', sub.site === 'docs.example.com' && sub.profile.start === 'auto' && TP.resolve(data, 'mail.example.com').site === 'example.com'],
-  ['Toolbar profile: unrelated and bare top-level names do not match', TP.resolve(data, 'notexample.com').site === null && TP.resolve({ toolbarProfiles: { sites: { com: { start: 'open' } } } }, 'a.com').site === null],
-  ['Toolbar profile: invalid stored values are dropped', same(TP.clean({ start: 'x', position: 'middle', orientation: 5, hiddenGroups: ['nope', 'undo'], iconColor: 'red', iconOpacity: 3 }), { hiddenGroups: ['undo'] }) && same(TP.clean('x'), {})],
-  ['Toolbar profile: start positions sit at the margin and are centered', same(TP.place('top-left', 100, 40, 1000, 800), { x: 24, y: 24 }) && same(TP.place('bottom-right', 100, 40, 1000, 800), { x: 876, y: 736 }) && same(TP.place('top-center', 100, 40, 1000, 800), { x: 450, y: 24 }) && same(TP.place('middle-left', 40, 300, 1000, 800), { x: 24, y: 250 }) && TP.place('last', 1, 1, 1, 1) === null && TP.place('x', 1, 1, 1, 1) === null],
-  ['Toolbar profile: the toolbar always fits a window smaller than itself', same(TP.place('bottom-right', 500, 60, 300, 200), { x: 0, y: 116 })],
-  ['Shortcuts: stickers, colors, orientation and clear page can get one; ids and defaults are unique', ['sticker', 'nextColor', 'orientation', 'clearPage'].every((id) => SC.ACTIONS.some((a) => a.id === id)) && new Set(SC.ACTIONS.map((a) => a.id)).size === SC.ACTIONS.length],
+  ['Toolbar template: defaults equal the old behaviour', same(TP.resolve({}, 'a.com').profile.layout, TP.DEFAULT_LAYOUT) && TP.resolve({}, 'a.com').profile.start === 'auto' && TP.resolve({}, 'a.com').profile.position === 'last' && TP.resolve({}, 'a.com').profile.iconOpacity === 80 && TP.resolve({}, 'a.com').template === null],
+  ['Toolbar template: the default takes the popup icon settings, not its own', TP.resolve(data, 'other.org').profile.iconOpacity === 55 && TP.resolve(data, 'other.org').profile.iconColor === '#22c55e' && TP.resolve(data, 'other.org').profile.orientation === 'vertical'],
+  ['Toolbar template: a template replaces the default only where it stores something', here.template.id === 'a' && here.profile.start === 'minimized' && here.profile.orientation === 'vertical' && here.profile.iconColor === '#ff0000' && same(here.profile.layout, ['notes', 'draw']) && here.profile.picks.draw === 'rect'],
+  ['Toolbar template: a site belongs to one template, a subdomain entry wins over its domain', norm.templates[1].sites.join() === 'docs.example.com' && sub.template.id === 'b' && TP.resolve(data, 'mail.example.com').template.id === 'a' && TP.resolve(data, 'example.org').template.id === 'a'],
+  ['Toolbar template: unrelated and bare top-level names do not match', TP.resolve(data, 'notexample.com').template === null && TP.resolve({ toolbarProfiles: { templates: [{ name: 'x', sites: ['com'] }] } }, 'a.com').template === null],
+  ['Toolbar template: a template can be forced and is named', TP.resolve(data, 'zzz.net', 'b').template.name === 'Docs' && norm.templates[0].shortcut.label === 'Alt+T' && TP.resolve(data, 'zzz.net', 'missing').template === null],
+  ['Toolbar template: invalid stored values are dropped', same(TP.clean({ start: 'x', position: 'middle', orientation: 5, iconColor: 'red', iconOpacity: 3, layout: ['nope', 'undo', 'undo', 'sep', 'sep'], picks: { draw: 'nope', color: 'x' } }).layout, ['undo']) && same(TP.clean({ picks: { draw: 'nope' } }).picks, {}) && same(TP.clean('x'), {}) && !('start' in TP.clean({ start: 'x' }))],
+  ['Toolbar template: a group keeps at least one function', same(TP.clean({ hiddenItems: { draw: TP.groupItems('draw').map((i) => i.id) } }).hiddenItems, {}) && TP.clean({ hiddenItems: { draw: ['line'] } }).hiddenItems.draw[0] === 'line'],
+  ['Toolbar template: sites of the first early version become templates', early.templates.length === 1 && early.templates[0].sites[0] === 'a.com' && early.templates[0].start === 'open' && !early.templates[0].layout.includes('undo')],
+  ['Toolbar template: a site moves between templates and back to the default', TP.assignSite(norm, 'Example.org', 'b').templates[1].sites.includes('example.org') && !TP.assignSite(norm, 'example.org', 'b').templates[0].sites.includes('example.org') && TP.assignSite(norm, 'example.org', null).templates.every((t) => !t.sites.includes('example.org'))],
+  ['Toolbar template: start positions sit at the margin and are centered', same(TP.place('top-left', 100, 40, 1000, 800), { x: 24, y: 24 }) && same(TP.place('bottom-right', 100, 40, 1000, 800), { x: 876, y: 736 }) && same(TP.place('top-center', 100, 40, 1000, 800), { x: 450, y: 24 }) && same(TP.place('middle-left', 40, 300, 1000, 800), { x: 24, y: 250 }) && TP.place('last', 1, 1, 1, 1) === null && TP.place('x', 1, 1, 1, 1) === null],
+  ['Toolbar template: the toolbar always fits a window smaller than itself', same(TP.place('bottom-right', 500, 60, 300, 200), { x: 0, y: 116 })],
+  ['Toolbar template: the bar markup follows the layout and the preferred function', (() => { const m = TP.markup(here.profile, { menus: false, prefer: (g) => [here.profile.picks[g]] }); return m.includes('data-tool="rect"') && !m.includes('data-slot="capture"') && m.includes('data-slot="window"'); })()],
+  ['Shortcuts: stickers, colors, orientation and clear page can get one; ids and defaults are unique', ['sticker', 'nextColor', 'orientation', 'clearPage'].every((id) => SC.ACTIONS.some((a) => a.id === id)) && new Set(SC.ACTIONS.map((a) => a.id)).size === SC.ACTIONS.length && typeof SC.hits === 'function'],
+  ['Every toolbar item with a shortcut target has an action in shortcuts.js', TP.SLOT_IDS.every((id) => true) && TP.GROUP_IDS.every((g) => TP.groupItems(g).every((i) => !i.sc || SC.ACTIONS.some((a) => a.id === i.sc)))],
 ];
 unitChecks.forEach(([name, result]) => { checks.push([name, result]); });
 

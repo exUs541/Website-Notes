@@ -28,7 +28,8 @@
 - **Screenshots and screen recording**: capture an area, an element, the visible screen, a full page or a scrolling area; record a tab, a window or the screen with optional audio.
 - **Sidebar and dashboard**: search, sort and group your notes, jump back to a note, export and import a JSON backup, exclude websites.
 - **Your toolbar, your way**: drag it, switch between horizontal and vertical, minimize or hide it with your own keyboard shortcut, and pick the icon color and opacity. Related tools share one button, and the size stays the same when you zoom the page.
-- **A toolbar per website**: under Settings > Toolbar (or **Toolbar settings for this site** in the popup) set a default and give any site its own settings: whether the toolbar starts open, as the small icon or hidden, where it starts (any corner or edge, or where you left it), its orientation, the icon color and opacity, and which tools it shows. A site only stores what it changes and uses the default for the rest; a site also covers its subdomains.
+- **Toolbar templates**: under Settings > Toolbar you see the real toolbar as a live preview. Drag the icons to reorder them, add or remove functions and dividers, choose which function sits on each grouped button (for example the rectangle instead of freehand drawing), and give every function its own shortcut. Save a design as a named template, choose its websites (paste several at once), set how it starts (open, icon, hidden), its start position, orientation and icon color, and switch to it on any page with its own shortcut. The popup has a template picker for the current site.
+- **A calmer dashboard**: icon navigation with a Settings submenu (General, Toolbar, Shortcuts, Backup and data), every section can be collapsed and remembers it, and the support, privacy and version links live in the sidebar.
 - **English and German**: switch the language with the globe icon in the popup.
 
 | | |
@@ -87,7 +88,9 @@ The extension runs straight from this folder, there is no build step.
 | `drawpad.js` | sketch pad for drawings in notes |
 | `print.js` | adds comments and notes to a printout |
 | `shortcuts.js` | list of functions with shortcuts, key matching (content script and dashboard) |
-| `toolbar.js` | toolbar profiles: default and per-site settings, start positions (content script and dashboard) |
+| `toolbar.js` | toolbar templates: catalog of functions, layout, default and per-site settings, builds the toolbar markup (content script, popup, dashboard) |
+| `icons.js` | all toolbar and dashboard icons |
+| `toolbar-editor.js` | the visual toolbar editor of the dashboard (preview, templates, websites) |
 | `popup.html`, `popup.js`, `popup.css` | toolbar popup |
 | `dashboard.html`, `dashboard.js`, `dashboard.css` | notes dashboard |
 | `i18n.js` | English and German strings |

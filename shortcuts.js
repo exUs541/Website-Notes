@@ -89,5 +89,5 @@
     return other ? other.id : null;
   }
 
-  root.WebNoteShortcuts = { ACTIONS, fromEvent, resolve, match, conflict, same };
+  root.WebNoteShortcuts = { ACTIONS, fromEvent, resolve, match, conflict, same, hits };
 })(typeof self !== 'undefined' ? self : globalThis);

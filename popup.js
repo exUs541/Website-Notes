@@ -47,7 +47,7 @@ document.getElementById('add-note').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'toolbar.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'icons.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'toolbar.js', 'content.js']
       });
     } catch (_) { }
 
@@ -77,7 +77,7 @@ document.getElementById('toggle-toolbar').onclick = async () => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['i18n.js', 'effects.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'toolbar.js', 'content.js']
+        files: ['i18n.js', 'effects.js', 'icons.js', 'richtext.js', 'comments.js', 'print.js', 'drawpad.js', 'shortcuts.js', 'toolbar.js', 'content.js']
       });
     } catch (_) { }
 
@@ -164,15 +164,39 @@ chrome.storage.local.get('toolbarShortcut').then((data) => {
 });
 I18n.onChange(() => renderShortcut());
 
-// The toolbar of the site in the active tab, set up in the dashboard (see openToolbarFromLink there).
-document.getElementById('site-toolbar').onclick = async () => {
+// The toolbar template of the site in the active tab; templates are made in the dashboard.
+const templateSelect = document.getElementById('site-template');
+let tabHost = '';
+
+async function renderTemplates() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  let hash = '#toolbar';
   try {
     const url = new URL(tab?.url || '');
-    if (/^https?:$/.test(url.protocol)) hash += `=${encodeURIComponent(url.hostname)}`;
-  } catch (_) { /* not a web page: the default is shown */ }
-  chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') + hash });
+    tabHost = /^https?:$/.test(url.protocol) ? url.hostname : '';
+  } catch (_) { tabHost = ''; }
+  const { toolbarProfiles } = await chrome.storage.local.get('toolbarProfiles');
+  const stored = WebNoteToolbar.normalize(toolbarProfiles);
+  templateSelect.textContent = '';
+  const add = (value, label) => templateSelect.append(Object.assign(document.createElement('option'), { value, textContent: label }));
+  add('', t('tbx.default'));
+  stored.templates.forEach((tpl) => add(tpl.id, tpl.name));
+  const current = tabHost ? WebNoteToolbar.resolve({ toolbarProfiles: stored }, tabHost).template : null;
+  templateSelect.value = current ? current.id : '';
+  templateSelect.disabled = !tabHost;
+}
+
+templateSelect.onchange = async () => {
+  if (!tabHost) return;
+  const { toolbarProfiles } = await chrome.storage.local.get('toolbarProfiles');
+  const stored = WebNoteToolbar.assignSite(WebNoteToolbar.normalize(toolbarProfiles), tabHost, templateSelect.value || null);
+  await chrome.storage.local.set({ toolbarProfiles: stored });
+};
+renderTemplates();
+I18n.onChange(renderTemplates);
+chrome.storage.onChanged.addListener((changes) => { if (changes.toolbarProfiles) renderTemplates(); });
+
+document.getElementById('site-toolbar').onclick = () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') + '#toolbar' + (tabHost ? `=${encodeURIComponent(tabHost)}` : '') });
   window.close();
 };
 
