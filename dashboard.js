@@ -229,8 +229,15 @@ function noteCard(note) {
     card.className = 'note-card';
     const hiddenBadge = note.hidden ? ` <span class="hidden-badge">${escapeHtml(t('dashboard.hidden'))}</span>` : '';
     const scope = note.urlScope || 'exact';
+    const globalBadge = scope === 'global' ? ` <span class="hidden-badge">${escapeHtml(t('dashboard.scopeGlobal'))}</span>` : '';
     const baseUrl = safeUrl(note.url);
     const targetJumpUrl = baseUrl === '#' ? '#' : `${baseUrl}#webnote-jump=${encodeURIComponent(note.id)}`;
+    const metaLink = baseUrl === '#'
+      ? `<span>${escapeHtml(note.url || t('dashboard.scopeGlobal'))}</span>`
+      : `<a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('dashboard.openAndJump'))}">${escapeHtml(note.url)}</a>`;
+    const jumpLink = baseUrl === '#'
+      ? ''
+      : `<a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" class="jump-btn" title="${escapeHtml(t('dashboard.jumpTitle'))}">${escapeHtml(t('dashboard.jumpToNote'))}</a>`;
 
     const title = String(note.title || t('note.untitled'));
     const tags = tagsOf(note).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('');
@@ -247,7 +254,7 @@ function noteCard(note) {
         <h3 class="title" title="${escapeHtml(title)}">${escapeHtml(title)}</h3>${categorySelect}
       </div>
       <div class="meta">
-        <a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('dashboard.openAndJump'))}">${escapeHtml(note.url)}</a>
+        ${metaLink}${globalBadge}
         ${hiddenBadge}
       </div>
       <div class="body" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="${escapeHtml(t('dashboard.noteText'))}" title="${escapeHtml(t('dashboard.clickToEdit'))}">${sanitizeHtml(note.content)}</div>
@@ -257,8 +264,9 @@ function noteCard(note) {
           <option value="exact" ${scope === 'exact' ? 'selected' : ''}>${escapeHtml(t('dashboard.scopeExact'))}</option>
           <option value="path" ${scope === 'path' ? 'selected' : ''}>${escapeHtml(t('dashboard.scopePath'))}</option>
           <option value="domain" ${scope === 'domain' ? 'selected' : ''}>${escapeHtml(t('dashboard.scopeDomain'))}</option>
+          <option value="global" ${scope === 'global' ? 'selected' : ''}>${escapeHtml(t('dashboard.scopeGlobal'))}</option>
         </select>
-        <a href="${escapeHtml(targetJumpUrl)}" target="_blank" rel="noopener noreferrer" class="jump-btn" title="${escapeHtml(t('dashboard.jumpTitle'))}">${escapeHtml(t('dashboard.jumpToNote'))}</a>
+        ${jumpLink}
         <button class="delete-btn icon-btn" aria-label="${escapeHtml(t('common.delete'))}" title="${escapeHtml(t('common.delete'))}">${TRASH_ICON}</button>
       </div>
     `;
@@ -280,6 +288,7 @@ function noteCard(note) {
     scopeSel.onchange = async (e) => {
       const current = notes.find(n => n.id === note.id); // the list may have been reloaded meanwhile
       if (!current) return;
+      if (current.urlScope === 'global' || e.target.value === 'global') current.pinned = false;
       current.urlScope = e.target.value;
       await store({ notes });
     };
@@ -665,14 +674,18 @@ function readBackup(text) {
   if (data.categories !== undefined) parts.categories = Cats.sanitize(data.categories); // older exports have none
   if (!Object.keys(parts).length) throw new Error('nothing to import');
   if (parts.notes) {
-    parts.notes = parts.notes.map((n) => ({
-      ...n,
-      id: String(n.id ?? crypto.randomUUID()),
-      title: String(n.title ?? ''),
-      content: sanitizeHtml(n.content),
-      tags: tagsOf(n),
-      category: typeof n.category === 'string' && n.category ? n.category : undefined,
-    }));
+    parts.notes = parts.notes.map((n) => {
+      const note = {
+        ...n,
+        id: String(n.id ?? crypto.randomUUID()),
+        title: String(n.title ?? ''),
+        content: sanitizeHtml(n.content),
+        tags: tagsOf(n),
+        category: typeof n.category === 'string' && n.category ? n.category : undefined,
+      };
+      if (note.urlScope === 'global') note.pinned = false;
+      return note;
+    });
   }
   if (parts.comments) {
     parts.comments = parts.comments

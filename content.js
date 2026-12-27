@@ -288,10 +288,12 @@ function normUrl(u) {
 }
 
 function isUrlMatch(note, currentUrlStr) {
-  if (!note || !note.url) return false;
+  if (!note) return false;
+  const scope = note.urlScope || 'exact';
+  if (scope === 'global') return true;
+  if (!note.url) return false;
   const targetUrl = normUrl(note.url);
   const curUrl = normUrl(currentUrlStr || location.href);
-  const scope = note.urlScope || 'exact';
 
   if (scope === 'exact') {
     return targetUrl === curUrl;
@@ -349,6 +351,7 @@ function migrateNote(note) {
   }
   if (!note.pageX) note.pageX = (note.x || 80) + (window.scrollX || 0);
   if (!note.pageY) note.pageY = (note.y || 100) + (window.scrollY || 0);
+  if (note.urlScope === 'global') note.pinned = false;
 
   // Normalize display mode (the old modes 'minimized' and 'compact' → 'full')
   if (!['full', 'icon'].includes(note.displayMode)) note.displayMode = 'full';
@@ -426,7 +429,7 @@ async function init() {
       applyProfileStart();
     } else if (!autoShow) {
       const cur = location.href;
-      const hasContent = notes.some(n => isUrlMatch(n, cur)) || 
+      const hasContent = notes.some(n => n.urlScope !== 'global' && isUrlMatch(n, cur)) || 
                          highlights.some(h => normUrl(h.url) === normUrl(cur)) || 
                          drawings.some(d => normUrl(d.url) === normUrl(cur)) ||
                          Comments.pageComments().length > 0;
@@ -438,7 +441,7 @@ async function init() {
     } else {
       // If auto-showing on a clean page, we might want to force it minimized
       const cur = location.href;
-      const hasContent = notes.some(n => isUrlMatch(n, cur)) || 
+      const hasContent = notes.some(n => n.urlScope !== 'global' && isUrlMatch(n, cur)) || 
                          highlights.some(h => normUrl(h.url) === normUrl(cur)) || 
                          drawings.some(d => normUrl(d.url) === normUrl(cur)) ||
                          Comments.pageComments().length > 0;
@@ -497,7 +500,7 @@ function applyLanguage() {
 
 function updatePinnedPositions() {
   if (!shadow) return;
-  notes.filter(n => n.pinned).forEach(note => { // only those shown here have an element
+  notes.filter(n => n.pinned && n.urlScope !== 'global').forEach(note => { // only those shown here have an element
     const el = shadow.querySelector(`#note-${note.id}`);
     if (el) {
       el.style.left = `${note.pageX - scrollX}px`;
@@ -550,8 +553,26 @@ const stickerPick = () => {
 const itemIcon = (item) => ToolbarProfiles.itemIcon(item, toolbarState.vert);
 const barMarkup = () => ToolbarProfiles.markup(profile, { vert: toolbarState.vert, color: activeColor, showNew: !seenAnimations, prefer: preferred });
 
+// Puts the shadow host back when an SPA swapped or detached the nodes around it.
+function ensureHostConnected() {
+  if (!pageActive) return false;
+  const host = shadow?.host;
+  const root = document.documentElement || document.body;
+  if (!host || !root) return false;
+  if (!host.isConnected || (document.documentElement && host.parentNode !== document.documentElement)) {
+    root.appendChild(host);
+    host.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147483647;pointer-events:none;overflow:visible;';
+    host.style.setProperty('--wn-zoom', pageZoom);
+    applyBubbleStyle();
+    applyToolbarVisibility();
+    return true;
+  }
+  return false;
+}
+
 function injectUI() {
-  const parent = document.body || document.documentElement;
+  // Mount on <html> so Turbo Drive / PJAX body swaps (e.g. GitHub) never detach the shadow host.
+  const parent = document.documentElement || document.body;
   if (!parent) {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => injectUI(), { once: true });
@@ -944,6 +965,7 @@ function noteHTML(note) {
           <div class="scope-opt ${note.urlScope === 'exact' ? 'active' : ''}" data-s="exact" data-i18n="note.scopeExact"></div>
           <div class="scope-opt ${note.urlScope === 'path' ? 'active' : ''}" data-s="path" data-i18n="note.scopePath"></div>
           <div class="scope-opt ${note.urlScope === 'domain' ? 'active' : ''}" data-s="domain" data-i18n="note.scopeDomain"></div>
+          <div class="scope-opt ${note.urlScope === 'global' ? 'active' : ''}" data-s="global" data-i18n="note.scopeGlobal"></div>
         </div>
       </div>
       <button class="icon-btn dup-btn" data-i18n-title="note.duplicate">${ICONS.duplicate}</button>
@@ -980,12 +1002,20 @@ function noteHTML(note) {
 // Labels the tooltips of a note whose text depends on its state (pinned, URL scope, expanded).
 function updateNoteTexts(el, note) {
   const pin = el.querySelector('.p-btn');
-  if (pin) pin.title = tr(note.pinned ? 'note.unpin' : 'note.pin');
+  if (pin) {
+    pin.title = tr(note.urlScope === 'global' ? 'note.pinUnavailableGlobal' : (note.pinned ? 'note.unpin' : 'note.pin'));
+    pin.disabled = note.urlScope === 'global';
+    pin.innerHTML = note.pinned ? ICONS.pinned : ICONS.pin;
+    pin.classList.toggle('pinned', !!note.pinned);
+  }
 
   const scopeBtn = el.querySelector('.scope-btn-toggle');
   if (scopeBtn) {
-    const scope = tr(note.urlScope === 'domain' ? 'note.scopeDomainShort' : (note.urlScope === 'path' ? 'note.scopePathShort' : 'note.scopeExactShort'));
+    const scope = tr(note.urlScope === 'global' ? 'note.scopeGlobalShort'
+      : note.urlScope === 'domain' ? 'note.scopeDomainShort'
+        : note.urlScope === 'path' ? 'note.scopePathShort' : 'note.scopeExactShort');
     scopeBtn.title = tr('note.scopeTitle', { scope });
+    scopeBtn.innerHTML = note.urlScope === 'global' ? ICONS.globe : ICONS.monitor;
   }
 
   const expand = el.querySelector('.ex-btn');
@@ -1017,9 +1047,17 @@ function applyStyle(el, note) {
 }
 
 function positionNote(el, note) {
-  if (note.pinned) {
+  if (note.pinned && note.urlScope !== 'global') {
     el.style.left = `${note.pageX - scrollX}px`;
     el.style.top = `${note.pageY - scrollY}px`;
+  } else if (note.urlScope === 'global' && window.innerWidth > 0 && window.innerHeight > 0) {
+    // Keep a global note inside the current viewport without changing its saved x/y.
+    const w = note.displayMode === 'full' ? (note.width || 280) : 44;
+    const h = note.displayMode === 'full' ? (note.height || 220) : 44;
+    const maxLeft = Math.max(0, window.innerWidth - Math.min(w, window.innerWidth));
+    const maxTop = Math.max(0, window.innerHeight - Math.min(h, window.innerHeight));
+    el.style.left = `${Math.max(0, Math.min(note.x || 0, maxLeft))}px`;
+    el.style.top = `${Math.max(0, Math.min(note.y || 0, maxTop))}px`;
   } else {
     el.style.left = `${note.x}px`;
     el.style.top = `${note.y}px`;
@@ -1303,14 +1341,22 @@ function bindEvents(el, note) {
   }
   qa('.scope-opt').forEach(opt => opt.onclick = e => {
     e.stopPropagation();
+    if (opt.dataset.s === 'global' && note.pinned) {
+      note.x = note.pageX - scrollX;
+      note.y = note.pageY - scrollY;
+      note.pinned = false;
+    }
     note.urlScope = opt.dataset.s;
     q('.scope-dp').classList.add('hidden');
     updateNoteTexts(el, note);
+    applyStyle(el, note);
+    positionNote(el, note);
     qa('.scope-opt').forEach(o => o.classList.toggle('active', o.dataset.s === note.urlScope));
     saveNotes();
     updateBadge();
     updateSidebarList();
-    renderPageNotes();
+    if (isUrlMatch(note, location.href) && !note.hidden) renderPageNotes();
+    else el.remove();
   });
 
   // ── Category ──
@@ -1381,6 +1427,7 @@ function bindEvents(el, note) {
   // ── Pin ──
   const pb = q('.p-btn');
   pb.onclick = () => {
+    if (note.urlScope === 'global') return;
     note.pinned = !note.pinned;
     if (note.pinned) {
       note.pageX = parseInt(el.style.left) + scrollX;
@@ -1819,7 +1866,10 @@ function updateSidebarList(query = '') {
         : `<div class="sb-item-action edit" title="${trh('sidebar.edit')}">${ICONS.pen}</div>`;
       
       const title = escapeHtml(note.title || tr('note.untitled'));
-      const titleLabel = note.hidden ? `${title} <span class="hidden-badge">${trh('sidebar.hiddenBadge')}</span>` : title;
+      const globalBadge = note.urlScope === 'global' ? ` <span class="global-badge">${trh('note.scopeGlobalShort')}</span>` : '';
+      const hiddenBadge = note.hidden ? ` <span class="hidden-badge">${trh('sidebar.hiddenBadge')}</span>` : '';
+      const titleLabel = `${title}${globalBadge}${hiddenBadge}`;
+      const leadIcon = note.urlScope === 'global' ? ICONS.globeSm : (note.pinned ? ICONS.pinned : ICONS.pin);
 
       item.className = 'sb-item' + (note.hidden ? ' hidden-note' : '');
       item.innerHTML = `
@@ -1828,7 +1878,7 @@ function updateSidebarList(query = '') {
           ${actionHtml}
           <div class="sb-item-action del" title="${trh('common.delete')}">${ICONS.trash}</div>
         </div>
-        <div class="sb-item-title" style="${cbg}">${note.pinned ? ICONS.pinned : ICONS.pin} ${titleLabel}</div>
+        <div class="sb-item-title" style="${cbg}">${leadIcon} ${titleLabel}</div>
         ${tags || catBadge ? `<div class="sb-item-tags">${catBadge}${tags}</div>` : ''}
         <div class="sb-item-preview">${preview}…</div>`;
 
@@ -1885,6 +1935,7 @@ function updateSidebarList(query = '') {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function renderPageNotes() {
+  ensureHostConnected();
   const cur = location.href;
   notes.filter(n => isUrlMatch(n, cur) && !n.hidden).forEach(renderNote);
 }
@@ -1897,7 +1948,7 @@ function store(items) { return persist({ ...items, lastWrite: { by: WRITER, n: +
 // URL rules are only written by the dashboard.
 function saveNotes() { store({ notes, sidebarSort, sidebarGroup }); }
 
-const pageNoteCount = () => notes.filter(n => isUrlMatch(n, location.href) && !n.hidden).length;
+const pageNoteCount = () => notes.filter(n => n.urlScope !== 'global' && isUrlMatch(n, location.href) && !n.hidden).length;
 
 function updateBadge() {
   if (!pageActive) return;
@@ -2975,19 +3026,40 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ── SPA Watch ─────────────────────────────────────────────────────────────────
 let lastUrl = location.href;
-const urlWatch = setInterval(() => {
+function handleSpaNavigation() {
   if (!alive()) {
     clearInterval(urlWatch);
     removeDeadUI();
     return;
   }
-  if (location.href !== lastUrl) {
-    lastUrl = location.href;
-    if (updateActive() || !pageActive) return; // a URL rule may switch WebNote on or off here
-    if (shadow) shadow.querySelectorAll('.webnote-sticky').forEach(n => n.remove());
-    renderPageNotes(); restoreHighlights(); renderDrawings(); Comments.onUrlChange(); updateBadge();
+  const reconnected = ensureHostConnected();
+  const urlChanged = location.href !== lastUrl;
+  if (!urlChanged && !reconnected) return;
+  if (urlChanged) lastUrl = location.href;
+  if (updateActive() || !pageActive) return; // a URL rule may switch WebNote on or off here
+  if (shadow && urlChanged) {
+    // Keep notes that still match (global notes in particular) mounted across SPA transitions.
+    const shown = new Set(notes.filter(n => isUrlMatch(n, location.href) && !n.hidden).map(n => `note-${n.id}`));
+    shadow.querySelectorAll('.webnote-sticky').forEach(el => { if (!shown.has(el.id)) el.remove(); });
   }
-}, 1000);
+  renderPageNotes();
+  if (urlChanged) {
+    restoreHighlights();
+    renderDrawings();
+    Comments.onUrlChange();
+    updateBadge();
+  }
+}
+const urlWatch = setInterval(handleSpaNavigation, 1000);
+window.addEventListener('popstate', handleSpaNavigation);
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && pageActive && dataLoaded) {
+    ensureHostConnected();
+    renderPageNotes();
+    updateBadge();
+  }
+});
+document.addEventListener('turbo:load', handleSpaNavigation);
 
 // ── On / off ─────────────────────────────────────────────────────────────
 // WebNote is off while the switch (`extensionEnabled`) is off or a URL rule excludes the address.
@@ -3021,7 +3093,7 @@ Comments.init({
 });
 WebNotePrint.init({
   tr,
-  getNotes: () => notes.filter(n => isUrlMatch(n, location.href) && !n.hidden),
+  getNotes: () => notes.filter(n => n.urlScope !== 'global' && isUrlMatch(n, location.href) && !n.hidden),
   getSrc: (id) => media[id]?.src,
   isActive: () => pageActive && dataLoaded,
   isEnabled: () => printAnnotations,
