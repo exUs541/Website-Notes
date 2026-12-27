@@ -71,6 +71,17 @@ const checks = [
   ['Notes can be assigned to a category on the page and grouped by it', code.includes("sidebarGroup === 'category'") && code.includes("q('.cat-sel').onchange") && code.includes('syncCategories')],
   ['Dashboard filters, groups and manages categories, and backs them up', fs.readFileSync('dashboard.js', 'utf8').includes('function deleteCategory') && fs.readFileSync('dashboard.js', 'utf8').includes("categoryFilter") && fs.readFileSync('dashboard.js', 'utf8').includes('categories: Cats.sanitize(data.categories)')],
 
+  // Global note scope and SPA stability
+  ['Global notes match every page before any URL check', /function isUrlMatch\(note, currentUrlStr\) \{\s*if \(!note\) return false;\s*const scope = note\.urlScope \|\| 'exact';\s*if \(scope === 'global'\) return true;/.test(code)],
+  ['Global notes cannot be pinned and fall back to viewport coordinates', code.includes("if (note.urlScope === 'global') note.pinned = false;") && code.includes("if (pin) {") && code.includes("pin.disabled = note.urlScope === 'global';") && code.includes("if (note.urlScope === 'global') return;") && code.includes("note.urlScope !== 'global'")],
+  ['Global notes are offered in the page scope picker and dashboard', code.includes('data-s="global" data-i18n="note.scopeGlobal"') && fs.readFileSync('dashboard.js', 'utf8').includes('<option value="global"') && fs.readFileSync('dashboard.js', 'utf8').includes("if (current.urlScope === 'global' || e.target.value === 'global') current.pinned = false;")],
+  ['Global notes are left out of page counts, auto show and print', code.includes("const pageNoteCount = () => notes.filter(n => n.urlScope !== 'global'") && code.includes("n.urlScope !== 'global' && isUrlMatch(n, cur)") && code.includes("getNotes: () => notes.filter(n => n.urlScope !== 'global'")],
+  ['Backup import un-pins global notes', /if \(note\.urlScope === 'global'\) note\.pinned = false;/.test(fs.readFileSync('dashboard.js', 'utf8'))],
+  ['Dashboard renders a global badge and omits invalid jump links when a note has no URL', (() => { const d = fs.readFileSync('dashboard.js', 'utf8'); return d.includes("const globalBadge = scope === 'global'") && d.includes("const metaLink = baseUrl === '#'") && d.includes("const jumpLink = baseUrl === '#'") && d.includes('${jumpLink}'); })()],
+  ['The shadow host is mounted on <html> and reattached after SPA swaps', code.includes('const parent = document.documentElement || document.body;') && code.includes('function ensureHostConnected()') && code.includes('if (!host.isConnected || (document.documentElement && host.parentNode !== document.documentElement))')],
+  ['SPA navigation keeps still-matching notes and watches popstate, pageshow and turbo:load', code.includes('function handleSpaNavigation()') && code.includes('window.addEventListener(\'popstate\', handleSpaNavigation)') && code.includes('window.addEventListener(\'pageshow\'') && code.includes("document.addEventListener('turbo:load', handleSpaNavigation)") && code.includes('if (!shown.has(el.id)) el.remove();')],
+  ['Global scope strings exist in English and German', ['note.scopeGlobal', 'note.scopeGlobalShort', 'note.pinUnavailableGlobal', 'dashboard.scopeGlobal'].every((k) => fs.readFileSync('i18n.js', 'utf8').split(`'${k}':`).length === 3)],
+
   // Manifest
   ['Popup version placeholder matches the manifest',        fs.readFileSync('popup.html', 'utf8').includes(`>v${JSON.parse(mf).version}<`)],
   ['contextMenus Permission',                                   mf.includes('"contextMenus"')],
@@ -83,6 +94,7 @@ const load = (file, globals) => { const g = { ...globals }; new Function('self',
 const WNEffects = new Function(fs.readFileSync('effects.js', 'utf8') + ';return WNEffects;')();
 const TP = load('toolbar.js', { WNEffects, WebNoteIcons: new Proxy({}, { get: () => '<svg></svg>' }) }).WebNoteToolbar;
 const SC = load('shortcuts.js', {}).WebNoteShortcuts;
+const IC = load('icons.js', {}).WebNoteIcons;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const stored = {
   default: { orientation: 'vertical', iconColor: '#000000' },
@@ -116,6 +128,7 @@ const unitChecks = [
   ['Toolbar template: the bar shows the default function of each button', (() => { const m = TP.markup(here.profile, { menus: false }); return m.includes('data-current="rect"') && !m.includes('data-item="min"') && m.includes('data-item="new"'); })()],
   ['Shortcuts: stickers, colors, orientation and clear page can get one; ids and defaults are unique', ['sticker', 'nextColor', 'orientation', 'clearPage'].every((id) => SC.ACTIONS.some((a) => a.id === id)) && new Set(SC.ACTIONS.map((a) => a.id)).size === SC.ACTIONS.length && typeof SC.hits === 'function'],
   ['Every toolbar function with a shortcut target has an action in shortcuts.js', TP.allItems().every((i) => !i.sc || SC.ACTIONS.some((a) => a.id === i.sc)) && new Set(TP.allItems().map((i) => i.id)).size === TP.allItems().length],
+  ['Icons: globe is available in two sizes for global notes', typeof IC.globe === 'string' && typeof IC.globeSm === 'string' && IC.globe.includes('width="15"') && IC.globeSm.includes('width="14"')],
 ];
 unitChecks.forEach(([name, result]) => { checks.push([name, result]); });
 
