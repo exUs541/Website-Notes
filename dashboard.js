@@ -575,6 +575,7 @@ function shortcutIcons() {
   for (const item of Toolbar.allItems()) if (item.sc && !icons[item.sc]) icons[item.sc] = Toolbar.itemIcon(item, false);
   icons.addComment = ICONS.comment;
   icons.addHighlight = ICONS.highlighter;
+  icons.newFocusedNote = ICONS.focus;
   icons.toggleToolbar = UI.toolbar;
   icons.orientation = ICONS.vert;
   icons.minimize = ICONS.left;
@@ -665,14 +666,19 @@ function readBackup(text) {
   if (data.categories !== undefined) parts.categories = Cats.sanitize(data.categories); // older exports have none
   if (!Object.keys(parts).length) throw new Error('nothing to import');
   if (parts.notes) {
-    parts.notes = parts.notes.map((n) => ({
-      ...n,
-      id: String(n.id ?? crypto.randomUUID()),
-      title: String(n.title ?? ''),
-      content: sanitizeHtml(n.content),
-      tags: tagsOf(n),
-      category: typeof n.category === 'string' && n.category ? n.category : undefined,
-    }));
+    parts.notes = parts.notes.map((n) => {
+      const note = {
+        ...n,
+        id: String(n.id ?? crypto.randomUUID()),
+        title: String(n.title ?? ''),
+        content: sanitizeHtml(n.content),
+        tags: tagsOf(n),
+        category: typeof n.category === 'string' && n.category ? n.category : undefined,
+      };
+      if (typeof note.focusMode !== 'boolean') delete note.focusMode;
+      if (typeof note.opacity !== 'number' || !Number.isFinite(note.opacity) || note.opacity < 0 || note.opacity > 1) delete note.opacity;
+      return note;
+    });
   }
   if (parts.comments) {
     parts.comments = parts.comments
