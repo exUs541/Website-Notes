@@ -71,6 +71,19 @@ const checks = [
   ['Notes can be assigned to a category on the page and grouped by it', code.includes("sidebarGroup === 'category'") && code.includes("q('.cat-sel').onchange") && code.includes('syncCategories')],
   ['Dashboard filters, groups and manages categories, and backs them up', fs.readFileSync('dashboard.js', 'utf8').includes('function deleteCategory') && fs.readFileSync('dashboard.js', 'utf8').includes("categoryFilter") && fs.readFileSync('dashboard.js', 'utf8').includes('categories: Cats.sanitize(data.categories)')],
 
+  // Focus mode and note opacity
+  ['Focus mode has its own button, drag strip and exit button', code.includes('class="icon-btn focus-btn"') && code.includes('class="focus-drag-strip"') && code.includes('class="focus-exit-btn"') && code.includes("drag(el, note, q('.focus-drag-strip'))")],
+  ['Focus mode is stored per note and forces the full layout', code.includes('focusMode: opts.focusMode === true') && code.includes("if (typeof note.focusMode !== 'boolean') note.focusMode = false") && code.includes("if (enabled) note.displayMode = 'full'")],
+  ['Focus mode hides the editor chrome and keeps a 14px drag strip and a fade-in exit button', ['.webnote-sticky.focus-mode:not(.m-icon) .nh', '.webnote-sticky.focus-mode:not(.m-icon) .fmt-bar', '.webnote-sticky.focus-mode:not(.m-icon) .tags-row', '.webnote-sticky.focus-mode:not(.m-icon) .nb-wrap', '.webnote-sticky.focus-mode:not(.m-icon) .focus-drag-strip {', 'height: 14px;', '.webnote-sticky.focus-mode:not(.m-icon):hover .focus-exit-btn', '.webnote-sticky.focus-mode:not(.m-icon):focus-within .focus-exit-btn'].every((s) => css.includes(s)) && /\.focus-exit-btn\s*\{[^}]*opacity:\s*0;/.test(css)],
+  ['Focus mode has a smaller minimum width and focuses the body when entered or jumped to', code.includes('Math.max(note.focusMode ? 160 : 200') && code.includes("if (enabled) q('.nb').focus()") && code.includes("note.focusMode ? el.querySelector('.nb') : el.querySelector('.t-inp')")],
+  ['Icon mode hides the focus controls', /\.webnote-sticky\.m-icon \.focus-drag-strip,\s*\.webnote-sticky\.m-icon \.focus-exit-btn/.test(css)],
+  ['Opacity is stored as 0..1 or null and cleaned when loading', code.includes("note.opacity = normalizeOpacity(note.opacity)") && /Number\.isFinite\(opacity\) && opacity >= 0 && opacity <= 1 \? opacity : null/.test(code) && code.includes('opacity: null,')],
+  ['Opacity slider keeps the stored value unset until the user moves it', code.includes('type="range" min="0" max="100" step="1"') && code.includes('note.opacity = Number(opacityInput.value) / 100') && !code.includes('note.opacity = Number.isFinite(note.opacity) ? note.opacity :')],
+  ['Opacity applies rgba and a dynamic blur, plain layout is untouched at 1% or less', code.includes('function hexToRgba(') && code.includes("hexToRgba(note.color || '#ffffff', op)") && code.includes('Math.round(op * 20)') && code.includes('if (op <= 0.01)') && code.includes("note.displayMode === 'full' && Number.isFinite(note.opacity)")],
+  ['Changing the color updates the default opacity shown, unless the user set one', code.includes('const syncOpacityDisplay = () =>') && code.includes('if (Number.isFinite(note.opacity)) return;') && code.includes('const pct = note.color ? 100 : 72;')],
+  ['Dashboard backup import cleans focusMode and opacity', /typeof note\.focusMode !== 'boolean'\) delete note\.focusMode/.test(fs.readFileSync('dashboard.js', 'utf8')) && /typeof note\.opacity !== 'number'[^\n]*delete note\.opacity/.test(fs.readFileSync('dashboard.js', 'utf8'))],
+  ['Focus mode strings exist in English and German', ['note.opacity', 'note.focus', 'note.exitFocus', 'note.moveFocus', 'shortcut.newFocusedNote'].every((k) => fs.readFileSync('i18n.js', 'utf8').split(`'${k}':`).length === 3)],
+
   // Manifest
   ['Popup version placeholder matches the manifest',        fs.readFileSync('popup.html', 'utf8').includes(`>v${JSON.parse(mf).version}<`)],
   ['contextMenus Permission',                                   mf.includes('"contextMenus"')],
@@ -83,6 +96,7 @@ const load = (file, globals) => { const g = { ...globals }; new Function('self',
 const WNEffects = new Function(fs.readFileSync('effects.js', 'utf8') + ';return WNEffects;')();
 const TP = load('toolbar.js', { WNEffects, WebNoteIcons: new Proxy({}, { get: () => '<svg></svg>' }) }).WebNoteToolbar;
 const SC = load('shortcuts.js', {}).WebNoteShortcuts;
+const IC = load('icons.js', {}).WebNoteIcons;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const stored = {
   default: { orientation: 'vertical', iconColor: '#000000' },
@@ -116,6 +130,8 @@ const unitChecks = [
   ['Toolbar template: the bar shows the default function of each button', (() => { const m = TP.markup(here.profile, { menus: false }); return m.includes('data-current="rect"') && !m.includes('data-item="min"') && m.includes('data-item="new"'); })()],
   ['Shortcuts: stickers, colors, orientation and clear page can get one; ids and defaults are unique', ['sticker', 'nextColor', 'orientation', 'clearPage'].every((id) => SC.ACTIONS.some((a) => a.id === id)) && new Set(SC.ACTIONS.map((a) => a.id)).size === SC.ACTIONS.length && typeof SC.hits === 'function'],
   ['Every toolbar function with a shortcut target has an action in shortcuts.js', TP.allItems().every((i) => !i.sc || SC.ACTIONS.some((a) => a.id === i.sc)) && new Set(TP.allItems().map((i) => i.id)).size === TP.allItems().length],
+  ['Shortcuts: a focused note can be created at the pointer with Alt+Shift+Q and disabled again', SC.ACTIONS.some((a) => a.id === 'newFocusedNote' && a.group === 'shortcut.groupNotes') && SC.resolve().newFocusedNote?.label === 'Alt+Shift+Q' && SC.match({ code: 'KeyQ', altKey: true, ctrlKey: false, shiftKey: true, metaKey: false }, SC.resolve()) === 'newFocusedNote' && SC.resolve({ shortcuts: { newFocusedNote: null } }).newFocusedNote === null && SC.conflict(SC.resolve(), 'newFocusedNote', SC.resolve().newFocusedNote) === null],
+  ['Icons: focus and exit focus are their own drawings, not the target icon', typeof IC.focus === 'string' && typeof IC.focusExit === 'string' && IC.focus !== IC.target && IC.focus !== IC.focusExit && IC.focus.includes('<svg') && IC.focusExit.includes('<svg')],
 ];
 unitChecks.forEach(([name, result]) => { checks.push([name, result]); });
 

@@ -21,6 +21,7 @@
     { id: 'minimize', group: 'shortcut.groupGeneral', key: 'toolbar.minimize' },
     { id: 'orientation', group: 'shortcut.groupGeneral', key: 'toolbar.orientation' },
     { id: 'newNote', group: 'shortcut.groupNotes', key: 'toolbar.newNote' },
+    { id: 'newFocusedNote', group: 'shortcut.groupNotes', key: 'shortcut.newFocusedNote', def: combo('KeyQ', 'Alt+Shift+Q', { alt: true, shift: true }) },
     { id: 'notesList', group: 'shortcut.groupNotes', key: 'toolbar.allNotes' },
     { id: 'addComment', group: 'shortcut.groupSelection', key: 'shortcut.addComment', def: combo('KeyC', 'Alt+Shift+C', { alt: true, shift: true }) },
     { id: 'addHighlight', group: 'shortcut.groupSelection', key: 'shortcut.addHighlight' },

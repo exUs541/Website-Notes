@@ -107,12 +107,14 @@ function persist(items) {
 const Shortcuts = window.WebNoteShortcuts;
 let shortcutMap = Shortcuts.resolve();
 const readShortcuts = (data) => { shortcutMap = Shortcuts.resolve(data); };
+let lastPointer = { x: 60, y: 120 };
 // What each shortcut does; the toolbar adds its own functions when it is built (see setupDrawingBoard).
 const shortcutActions = {
   toggleToolbar: () => {
     const bar = shadow?.querySelector('#webnote-drawbar');
     if (bar) setToolbarHidden(bar.style.display !== 'none');
   },
+  newFocusedNote: () => { if (!shadow || !dataLoaded) return; createNote({ ...lastPointer, focusMode: true }); },
   // With text selected the comment or highlight belongs to it; without, a comment goes to the element
   // under the mouse.
   addComment: () => {
@@ -129,7 +131,13 @@ const shortcutActions = {
   },
 };
 let lastHover = null;
-document.addEventListener('mousemove', (e) => { lastHover = e.target; }, { capture: true, passive: true });
+document.addEventListener('mousemove', (e) => {
+  lastHover = e.target;
+  lastPointer = { x: e.clientX, y: e.clientY };
+}, { capture: true, passive: true });
+document.addEventListener('pointermove', (e) => {
+  lastPointer = { x: e.clientX, y: e.clientY };
+}, { capture: true, passive: true });
 
 try {
   chrome.storage.local.get(['toolbarShortcut', 'shortcuts']).then(readShortcuts, () => { });
@@ -352,8 +360,24 @@ function migrateNote(note) {
 
   // Normalize display mode (the old modes 'minimized' and 'compact' → 'full')
   if (!['full', 'icon'].includes(note.displayMode)) note.displayMode = 'full';
+  if (typeof note.focusMode !== 'boolean') note.focusMode = false;
+  note.opacity = normalizeOpacity(note.opacity);
 
   return note;
+}
+
+// Note opacity is stored as 0..1, or null when the appearance follows the color (white glass / solid color).
+function normalizeOpacity(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const opacity = typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN;
+  return Number.isFinite(opacity) && opacity >= 0 && opacity <= 1 ? opacity : null;
+}
+
+function hexToRgba(hex, alpha) {
+  const color = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#ffffff';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const a = Math.max(0, Math.min(1, Number.isFinite(alpha) ? alpha : 1));
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
 
 // ── Toolbar profile ───────────────────────────────────────────────────────────
@@ -832,8 +856,8 @@ function jumpToNote(noteId) {
       if (el) el.classList.remove('wn-jump-highlight');
     }, 2000);
 
-    const titleInp = el.querySelector('.t-inp');
-    if (titleInp) titleInp.focus();
+    const focusTarget = note.focusMode ? el.querySelector('.nb') : el.querySelector('.t-inp');
+    if (focusTarget) focusTarget.focus();
   }
 }
 
@@ -874,10 +898,13 @@ function createNote(opts = {}) {
     displayMode: 'full',
     color: opts.color || null,
     pinned: false,
+    focusMode: opts.focusMode === true,
+    opacity: null,
   };
   notes.push(note);
   saveNotes();
   renderNote(note);
+  if (note.focusMode) shadow?.querySelector(`#note-${note.id} .nb`)?.focus();
   updateSidebarList();
   updateBadge();
 }
@@ -925,6 +952,7 @@ function noteHTML(note) {
   const chips = note.tags.map(t =>
     `<span class="tag-chip">${escapeHtml(t)}<button class="tag-rm" data-t="${escapeHtml(t)}">×</button></span>`
   ).join('');
+  const opacityValue = Number.isFinite(note.opacity) ? Math.round(note.opacity * 100) : (note.color ? 100 : 72);
 
   // Tooltips that depend on the note's state (pin, scope, expanded) are set by updateNoteTexts().
   return `
@@ -936,7 +964,14 @@ function noteHTML(note) {
     <div class="nh-r">
       <div class="dp-wrap">
         <button class="icon-btn c-btn" data-i18n-title="note.bgColor">${ICONS.palette}</button>
-        <div class="dp nc-dp hidden">${nc}<div class="ni-sep"></div>${symbols}</div>
+        <div class="dp nc-dp hidden">
+          <div class="op-row">
+            <label class="op-label" for="note-opacity-${escapeHtml(note.id)}" data-i18n="note.opacity"></label>
+            <output class="op-val" for="note-opacity-${escapeHtml(note.id)}">${opacityValue}%</output>
+            <input id="note-opacity-${escapeHtml(note.id)}" class="op-slider" type="range" min="0" max="100" step="1" value="${opacityValue}" data-i18n-aria-label="note.opacity">
+          </div>
+          ${nc}<div class="ni-sep"></div>${symbols}
+        </div>
       </div>
       <div class="dp-wrap">
         <button class="icon-btn scope-btn-toggle">${ICONS.monitor}</button>
@@ -948,12 +983,15 @@ function noteHTML(note) {
       </div>
       <button class="icon-btn dup-btn" data-i18n-title="note.duplicate">${ICONS.duplicate}</button>
       <button class="icon-btn cp-btn" data-i18n-title="note.compact">${ICONS.compact}</button>
+      <button class="icon-btn focus-btn" data-i18n-title="note.focus" data-i18n-aria-label="note.focus">${ICONS.focus}</button>
       <button class="icon-btn ex-btn">${ICONS.expand}</button>
       <button class="icon-btn hide-btn" data-i18n-title="note.hide">${ICONS.eyeOff}</button>
       <button class="icon-btn dl-btn" data-i18n-title="common.delete">${ICONS.trash}</button>
     </div>
     <input class="t-inp" value="${escapeHtml(note.title)}" data-i18n-placeholder="note.titlePlaceholder">
   </div>
+  <div class="focus-drag-strip" data-i18n-title="note.moveFocus">${ICONS.drag}</div>
+  <button class="focus-exit-btn" type="button" data-i18n-title="note.exitFocus" data-i18n-aria-label="note.exitFocus">${ICONS.focusExit}</button>
   <div class="fmt-bar">
     <button class="fb-btn b-btn" data-i18n-title="note.bold"><b>B</b></button>
     <button class="fb-btn i-btn" data-i18n-title="note.italic"><i>I</i></button>
@@ -1005,8 +1043,27 @@ function fillCategorySelect(el, note) {
 }
 
 function applyStyle(el, note) {
-  el.className = ['webnote-sticky', `m-${note.displayMode}`, note.pinned ? 'pinned' : ''].filter(Boolean).join(' ');
-  el.style.background = note.color || '';
+  el.className = ['webnote-sticky', `m-${note.displayMode}`, note.pinned ? 'pinned' : '', note.focusMode ? 'focus-mode' : ''].filter(Boolean).join(' ');
+  el.style.background = '';
+  el.style.backdropFilter = '';
+  el.style.webkitBackdropFilter = '';
+  el.style.boxShadow = '';
+  if (note.displayMode === 'full' && Number.isFinite(note.opacity)) {
+    const op = Math.max(0, Math.min(1, note.opacity));
+    el.style.background = hexToRgba(note.color || '#ffffff', op);
+    if (op <= 0.01) {
+      el.style.backdropFilter = 'none';
+      el.style.webkitBackdropFilter = 'none';
+      el.style.boxShadow = '0 2px 6px rgba(15, 23, 42, 0.06)';
+      el.classList.add('opacity-clear');
+    } else {
+      const blur = `blur(${Math.round(op * 20)}px)`;
+      el.style.backdropFilter = blur;
+      el.style.webkitBackdropFilter = blur;
+    }
+  } else {
+    el.style.background = note.color || '';
+  }
   // Update float icon tooltip when title changes
   const floatIcon = el.querySelector('.note-float-icon');
   if (floatIcon) {
@@ -1280,9 +1337,26 @@ function bindEvents(el, note) {
 
   // ── Background Color (no selection needed) ──
   q('.c-btn').onclick = e => { e.stopPropagation(); closeDropdowns(); q('.nc-dp').classList.toggle('hidden'); };
+  const opacityInput = q('.op-slider');
+  const opacityValue = q('.op-val');
+  const syncOpacityDisplay = () => {
+    if (Number.isFinite(note.opacity)) return;
+    const pct = note.color ? 100 : 72;
+    opacityInput.value = String(pct);
+    opacityValue.textContent = `${pct}%`;
+  };
+  opacityInput.onclick = e => e.stopPropagation();
+  opacityInput.oninput = () => {
+    note.opacity = Number(opacityInput.value) / 100;
+    opacityValue.textContent = `${opacityInput.value}%`;
+    applyStyle(el, note);
+  };
+  opacityInput.onchange = () => saveNotes();
+
   qa('.ns').forEach(sw => sw.onclick = e => {
     e.stopPropagation();
     note.color = sw.dataset.c || null;
+    syncOpacityDisplay();
     applyStyle(el, note);
     q('.nc-dp').classList.add('hidden');
     saveNotes();
@@ -1355,6 +1429,25 @@ function bindEvents(el, note) {
     applyStyle(el, note); positionNote(el, note); saveNotes();
   };
 
+  // ── Focus mode ──
+  const setFocusMode = enabled => {
+    note.focusMode = enabled;
+    if (enabled) note.displayMode = 'full';
+    applyStyle(el, note);
+    positionNote(el, note);
+    saveNotes();
+    if (enabled) q('.nb').focus();
+  };
+  q('.focus-btn').onclick = e => {
+    e.stopPropagation();
+    closeDropdowns();
+    setFocusMode(!note.focusMode);
+  };
+  q('.focus-exit-btn').onclick = e => {
+    e.stopPropagation();
+    setFocusMode(false);
+  };
+
   // ── Click floating icon to restore ──
   q('.note-float-icon').onclick = (e) => {
     if (note.displayMode === 'icon') {
@@ -1418,6 +1511,7 @@ function bindEvents(el, note) {
 
   // ── Drag (normal mode via handle) ──
   drag(el, note, q('.dh'));
+  drag(el, note, q('.focus-drag-strip'));
 
   // ── Drag (icon mode: whole bubble is the handle) ──
   el.addEventListener('mousedown', (e) => {
@@ -1533,7 +1627,7 @@ function resize(el, note, rz) {
     el.classList.add('resizing');
     const sW = el.offsetWidth, sH = el.offsetHeight, sX = e.clientX, sY = e.clientY;
     const mv = me => {
-      note.width = Math.max(200, sW + (me.clientX - sX));
+      note.width = Math.max(note.focusMode ? 160 : 200, sW + (me.clientX - sX));
       note.height = Math.max(120, sH + (me.clientY - sY));
       el.style.width = `${note.width}px`; el.style.height = `${note.height}px`;
     };

@@ -58,12 +58,16 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: box-shadow 0.3s ease, transform 0.2s ease, width 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: box-shadow 0.3s ease, transform 0.2s ease, background 0.2s ease, backdrop-filter 0.2s ease, -webkit-backdrop-filter 0.2s ease, width 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   box-sizing: border-box;
 }
 
 .webnote-sticky.resizing {
   transition: none !important;
+}
+
+.webnote-sticky.opacity-clear {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 .webnote-sticky:focus-within {
@@ -114,6 +118,8 @@
 .webnote-sticky.m-icon .fmt-bar,
 .webnote-sticky.m-icon .nb-wrap,
 .webnote-sticky.m-icon .tags-row,
+.webnote-sticky.m-icon .focus-drag-strip,
+.webnote-sticky.m-icon .focus-exit-btn,
 .webnote-sticky.m-icon .rz {
   display: none !important;
 }
@@ -353,6 +359,33 @@
 
 .dp.hidden {
   display: none !important;
+}
+
+/* Opacity control inside the color dropdown */
+.op-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding-bottom: 2px;
+}
+.op-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+}
+.op-val {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+}
+.op-slider {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 
 .sw {
@@ -1156,6 +1189,78 @@
 
 .webnote-sticky:hover .rz {
   opacity: 0.4;
+}
+
+/* ── Focus Mode ────────────────────────────────────────────────────────────── */
+.focus-drag-strip,
+.focus-exit-btn {
+  display: none;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon) .nh,
+.webnote-sticky.focus-mode:not(.m-icon) .fmt-bar,
+.webnote-sticky.focus-mode:not(.m-icon) .tags-row {
+  display: none !important;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon) .nb-wrap {
+  padding-top: 12px;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon) .focus-drag-strip {
+  display: flex;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  color: rgba(100, 116, 139, 0.45);
+  z-index: 4;
+  transition: color 0.2s ease;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon) .focus-drag-strip:hover {
+  color: rgba(71, 85, 105, 0.8);
+}
+
+.focus-drag-strip:active {
+  cursor: grabbing;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon) .focus-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 18px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  color: #64748b;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.18s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon):hover .focus-exit-btn,
+.webnote-sticky.focus-mode:not(.m-icon):focus-within .focus-exit-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.webnote-sticky.focus-mode:not(.m-icon) .focus-exit-btn:hover,
+.webnote-sticky.focus-mode:not(.m-icon) .focus-exit-btn:focus-visible {
+  color: var(--primary);
+  background: #ffffff;
 }
 
 /* ── Minimized State ───────────────────────────────────────────────────────── */
